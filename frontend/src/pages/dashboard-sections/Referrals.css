@@ -1,0 +1,225 @@
+.referral-container {
+  padding: 30px;
+  animation: fadeIn 0.4s ease-out;
+}
+
+.referral-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 30px;
+}
+
+.header-info h2 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.header-info p {
+  color: var(--text-muted);
+}
+
+.referral-stats-mini {
+  display: flex;
+  gap: 15px;
+}
+
+.mini-stat {
+  background: var(--card-bg);
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #10b981;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.referral-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+  margin-bottom: 40px;
+}
+
+.referral-id-card, .referral-link-card {
+  background: var(--card-bg);
+  padding: 30px;
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  transition: all 0.3s;
+}
+
+.referral-id-card:hover, .referral-link-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--primary-color);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.card-top h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.icon-green { color: #10b981; }
+.icon-blue { color: #3b82f6; }
+
+.id-display, .link-display {
+  background: var(--bg-main);
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.id-display code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.5rem;
+  color: var(--text-main);
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+
+.link-text {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.copy-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 5px;
+  transition: all 0.2s;
+}
+
+.copy-btn:hover {
+  color: var(--primary-color);
+  transform: scale(1.1);
+}
+
+.card-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.invite-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.invite-btn:hover {
+  background: #059669;
+  box-shadow: 0 5px 15px rgba(16, 185, 129, 0.2);
+}
+
+.referrals-list-section h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 20px;
+}
+
+.referral-table-wrapper {
+  background: var(--card-bg);
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.referral-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.referral-table th {
+  text-align: left;
+  padding: 18px 25px;
+  background: rgba(0,0,0,0.02);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.referral-table td {
+  padding: 15px 25px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-size: 0.95rem;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--primary-color);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.status-tag {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.status-tag.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.no-referrals {
+  text-align: center;
+  padding: 60px 0;
+  color: var(--text-muted);
+}
+
+.no-referrals p {
+  margin-top: 15px;
+}
+
+@media (max-width: 768px) {
+  .referral-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+}

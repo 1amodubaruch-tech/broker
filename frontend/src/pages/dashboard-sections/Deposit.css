@@ -1,0 +1,63 @@
+/* Responsive Deposit Countdown Timer */
+
+/* Mobile - Small Screens (max 768px) */
+@media (max-width: 768px) {
+  .countdown-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+}
+
+/* Tablets and up - Default (769px+) */
+@media (min-width: 769px) {
+  .countdown-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 24px !important;
+  }
+}
+
+/* Extra Small Devices */
+@media (max-width: 480px) {
+  .countdown-timer-label {
+    font-size: 0.65rem !important;
+  }
+
+  .countdown-time-display {
+    font-size: 2.8rem !important;
+    letter-spacing: 2px !important;
+  }
+
+  .countdown-progress-bar {
+    height: 4px !important;
+  }
+
+  .countdown-confirm-btn {
+    padding: 12px !important;
+    font-size: 0.95rem !important;
+  }
+
+  .deposit-amount-summary {
+    padding: 0.8rem 1rem !important;
+  }
+
+  .deposit-payment-details {
+    padding: 1.2rem !important;
+  }
+}
+
+/* Small Tablets */
+@media (max-width: 600px) {
+  .countdown-grid {
+    gap: 12px !important;
+  }
+
+  .deposit-amount-summary {
+    padding: 1rem 1.2rem !important;
+  }
+
+  .countdown-confirm-btn {
+    width: 100%;
+  }
+}

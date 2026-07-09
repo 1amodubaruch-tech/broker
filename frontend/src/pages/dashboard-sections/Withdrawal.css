@@ -1,0 +1,17 @@
+/* Withdrawal History Scrollbar */
+.withdrawal-history-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.withdrawal-history-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.withdrawal-history-list::-webkit-scrollbar-thumb {
+  background: var(--success-green);
+  border-radius: 10px;
+}
+
+.withdrawal-history-list::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}

@@ -1,0 +1,30 @@
+# Node modules
+node_modules/
+**/node_modules/
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+**/.env
+**/.env.local
+
+# Executables and ngrok binaries
+*.exe
+*.exe.old
+ngrok/
+**/ngrok/
+**/ngrok.exe
+
+# Build/Dist directories
+dist/
+**/dist/
+build/
+**/build/
+build_output.txt
+
+# OS metadata
+.DS_Store
+Thumbs.db
