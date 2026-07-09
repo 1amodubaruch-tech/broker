@@ -8,47 +8,68 @@ import {
 } from 'lucide-react';
 import './Home.css';
 
+const tickerData = [
+  { name: "BTC/USD", price: "64,231.50", change: "+2.4%", isCrypto: true },
+  { name: "ETH/USD", price: "3,452.12", change: "+1.8%", isCrypto: true },
+  { name: "SOL/USD", price: "145.22", change: "-0.5%", isCrypto: true },
+  { name: "BNB/USD", price: "582.10", change: "+0.3%", isCrypto: true },
+  { name: "AAPL", price: "172.45", change: "+1.2%", isCrypto: true },
+  { name: "TSLA", price: "168.30", change: "-2.1%", isCrypto: true },
+  { name: "NVDA", price: "892.11", change: "+4.5%", isCrypto: true },
+  { name: "GBP/USD", price: "1.2734", change: "+0.1%", isCrypto: false },
+];
+
+const regions = [
+  { country: "United Kingdom", city: "London Hub", status: "Active" },
+  { country: "United States", city: "New York Node", status: "Active" },
+  { country: "Nigeria", city: "Lagos Gateway", status: "Active" },
+  { country: "Singapore", city: "Asia-Pacific", status: "Active" },
+  { country: "United Arab Emirates", city: "Dubai Office", status: "Active" },
+  { country: "Germany", city: "Frankfurt Data", status: "Active" }
+];
+
+const reviews = [
+  { name: "James Anderson", country: "UK", comment: "The 0.01s execution is real. No slippage on high-volume news trades.", rating: 5 },
+  { name: "Oluwaseun Ariyo", country: "NG", comment: "Fastest withdrawal system I've used in Nigeria. Highly recommended for prop traders.", rating: 5 },
+  { name: "Chen Wei", country: "SG", comment: "Institutional grade liquidity and very clean UI. Best for scalping.", rating: 5 },
+  { name: "Elena Rodriguez", country: "ES", comment: "The security protocols give me peace of mind with large capital.", rating: 5 },
+  { name: "Michael Chen", country: "US", comment: "Excellent customer support and very intuitive dashboard features.", rating: 5 },
+  { name: "Felix Vance", country: "US", comment: "The customer care is top-notch and they respond in less than 5 minutes.", rating: 4 },
+  { name: "Arlo Winters", country: "CH", comment: "I think i will be sticking around for a long time .", rating: 5 },
+  { name: "Noah Sterling", country: "DE", comment: "Great platform for trading and investment.", rating: 4 },
+  { name: "Ben Daniels", country: "FR", comment: "Didn't believe that this website was real but it was and i never regret using it", rating: 5 },
+  { name: "Boris Stanley", country: "JP", comment: "I recommend it to everyone.", rating: 5 },
+  { name: "Blake Johnson", country: "AO", comment: "I didn't expect this. I was wrong.", rating: 5 },
+  { name: "Tim", country: "BE", comment: "i made 20% of my investment in a month", rating: 5 },
+  { name: "Leo Thompson", country: "AR", comment: "All i can say is try it out.", rating: 5 },
+  { name: "Reuben Damien", country: "AF", comment: "The connection problem in my country has made me lost a lot, can you help me get it back?.", rating: 3 },
+  { name: "Fred Davis", country: "UK", comment: "Have some faith and you will see how perfectly it works", rating: 4 },
+  { name: "Emma Kingston", country: "US", comment: "Thank you so much BEX. you are amazing.", rating: 5 },
+  { name: "Liam Dennise", country: "CA", comment: "They encourage little investments with high yield income.", rating: 5 }
+];
+
+const investors = [
+  { name: "Adebayo Samuel", amount: "$5,000" },
+  { name: "Sarah Jenkins", amount: "$12,400" },
+  { name: "Michael Chen", amount: "$2,100" },
+  { name: "Chidi Okafor", amount: "$7,500" },
+  { name: "Mirabel Tim", amount: "$2,500" },
+  { name: "Carlos Mendoza", amount: "$20,000" },
+  { name: "Maximilliano Fernandes", amount: "$1,500" },
+  { name: "Liam Stan", amount: "$40,500" },
+  { name: "Doris Finch", amount: "$900" },
+  { name: "Noah Sterling", amount: "$700" },
+  { name: "Oliver Hayes", amount: "$6,000" },
+  { name: "Sophia Briggs", amount: "$100,000" },
+  { name: "Emma Kingston", amount: "$15,800" },
+  { name: "Liam Dennise", amount: "$10,000" },
+  { name: "Iris Gable", amount: "$22,000" },
+  { name: "Arlo Winters", amount: "$72,600" },
+  { name: "Elena Rodriguez", amount: "$50,000" }
+];
+
 const Home = () => {
   const navigate = useNavigate();
-  const tickerData = [
-    { name: "BTC/USD", price: "64,231.50", change: "+2.4%", isCrypto: true },
-    { name: "ETH/USD", price: "3,452.12", change: "+1.8%", isCrypto: true },
-    { name: "SOL/USD", price: "145.22", change: "-0.5%", isCrypto: true },
-    { name: "BNB/USD", price: "582.10", change: "+0.3%", isCrypto: true },
-    { name: "AAPL", price: "172.45", change: "+1.2%", isCrypto: true },
-    { name: "TSLA", price: "168.30", change: "-2.1%", isCrypto: true },
-    { name: "NVDA", price: "892.11", change: "+4.5%", isCrypto: true },
-    { name: "GBP/USD", price: "1.2734", change: "+0.1%", isCrypto: false },
-  ];
-
-  const regions = [
-    { country: "United Kingdom", city: "London Hub", status: "Active" },
-    { country: "United States", city: "New York Node", status: "Active" },
-    { country: "Nigeria", city: "Lagos Gateway", status: "Active" },
-    { country: "Singapore", city: "Asia-Pacific", status: "Active" },
-    { country: "United Arab Emirates", city: "Dubai Office", status: "Active" },
-    { country: "Germany", city: "Frankfurt Data", status: "Active" }
-  ];
-
-  const reviews = [
-    { name: "James Anderson", country: "UK", comment: "The 0.01s execution is real. No slippage on high-volume news trades.", rating: 5 },
-    { name: "Oluwaseun Ariyo", country: "NG", comment: "Fastest withdrawal system I've used in Nigeria. Highly recommended for prop traders.", rating: 5 },
-    { name: "Chen Wei", country: "SG", comment: "Institutional grade liquidity and very clean UI. Best for scalping.", rating: 5 },
-    { name: "Elena Rodriguez", country: "ES", comment: "The security protocols give me peace of mind with large capital.", rating: 5 },
-    { name: "Michael Chen", country: "US", comment: "Excellent customer support and very intuitive dashboard features.", rating: 5 },
-    { name: "Felix Vance", country: "US", comment: "The customer care is top-notch and they respond in less than 5 minutes.", rating: 4 },
-    { name: "Arlo Winters", country: "CH", comment: "I think i will be sticking around for a long time .", rating: 5 },
-    { name: "Noah Sterling", country: "DE", comment: "Great platform for trading and investment.", rating: 4 },
-    { name: "Ben Daniels", country: "FR", comment: "Didn't believe that this website was real but it was and i never regret using it", rating: 5 },
-    { name: "Boris Stanley", country: "JP", comment: "I recommend it to everyone.", rating: 5 },
-    { name: "Blake Johnson", country: "AO", comment: "I didn't expect this. I was wrong.", rating: 5 },
-    { name: "Tim", country: "BE", comment: "i made 20% of my investment in a month", rating: 5 },
-    { name: "Leo Thompson", country: "AR", comment: "All i can say is try it out.", rating: 5 },
-    { name: "Reuben Damien", country: "AF", comment: "The connection problem in my country has made me lost a lot, can you help me get it back?.", rating: 3 },
-    { name: "Fred Davis", country: "UK", comment: "Have some faith and you will see how perfectly it works", rating: 4 },
-    { name: "Emma Kingston", country: "US", comment: "Thank you so much BEX. you are amazing.", rating: 5 },
-    { name: "Liam Dennise", country: "CA", comment: "They encourage little investments with high yield income.", rating: 5 }
-  ];
 
   // Notification Logic
   const [showNotify, setShowNotify] = useState(false);
@@ -65,33 +86,14 @@ const Home = () => {
     setCurrentReviewIndex((prev) => (prev - 1 + reviews.length) % reviews.length);
   };
 
-  const investors = [
-    { name: "Adebayo Samuel", amount: "$5,000" },
-    { name: "Sarah Jenkins", amount: "$12,400" },
-    { name: "Michael Chen", amount: "$2,100" },
-    { name: "Chidi Okafor", amount: "$7,500" },
-    { name: "Mirabel Tim", amount: "$2,500" },
-    { name: "Carlos Mendoza", amount: "$20,000" },
-    { name: "Maximilliano Fernandes", amount: "$1,500" },
-    { name: "Liam Stan", amount: "$40,500" },
-    { name: "Doris Finch", amount: "$900" },
-    { name: "Noah Sterling", amount: "$700" },
-    { name: "Oliver Hayes", amount: "$6,000" },
-    { name: "Sophia Briggs", amount: "$100,000" },
-    { name: "Emma Kingston", amount: "$15,800" },
-    { name: "Liam Dennise", amount: "$10,000" },
-    { name: "Iris Gable", amount: "$22,000" },
-    { name: "Arlo Winters", amount: "$72,600" },
-    { name: "Elena Rodriguez", amount: "$50,000" }
-  ];
-
   useEffect(() => {
+    let notifyTimeout;
     // Investment Notification Interval
     const notifyInterval = setInterval(() => {
       const randomInvestor = investors[Math.floor(Math.random() * investors.length)];
       setCurrentInvestor(randomInvestor);
       setShowNotify(true);
-      setTimeout(() => setShowNotify(false), 5000);
+      notifyTimeout = setTimeout(() => setShowNotify(false), 5000);
     }, 10000);
 
     // Review Slideshow Interval
@@ -102,6 +104,7 @@ const Home = () => {
     return () => {
       clearInterval(notifyInterval);
       clearInterval(reviewInterval);
+      if (notifyTimeout) clearTimeout(notifyTimeout);
     };
   }, []);
 

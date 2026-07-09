@@ -6,13 +6,6 @@ import './PublicMarket.css';
 
 const PublicMarket = () => {
   const [activeCategory, setActiveCategory] = useState('all');
-  const [scrollPos, setScrollPos] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => setScrollPos(window.scrollY);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const categories = [
     { id: 'all', name: 'All Markets' },

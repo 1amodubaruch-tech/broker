@@ -106,7 +106,7 @@ const Packages = ({ user, stats, setActiveTab, fetchData }) => {
       } else {
         alert(data.message || 'Purchase failed');
       }
-    } catch (err) {
+    } catch {
       alert('Error connecting to system terminal.');
     } finally {
       setIsProcessing(false);

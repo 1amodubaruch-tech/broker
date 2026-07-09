@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import API_BASE_URL from '../../config';
 import { Play, Square, Settings, Cpu, Activity, Zap, Shield, TrendingUp, TrendingDown, Clock, AlertCircle } from 'lucide-react';
 import './TradingBots.css';
@@ -43,14 +43,14 @@ const TradingBots = ({ stats, fetchData }) => {
     }
   }, [activeBot, timeRemaining, nextTradeIn]);
 
-  const addLog = (msg, type = 'info') => {
+  const addLog = useCallback((msg, type = 'info') => {
     setLogs(prev => {
       const updated = [{ time: new Date().toLocaleTimeString(), msg, type }, ...prev];
       return updated.slice(0, 50); // keep last 50
     });
-  };
+  }, []);
 
-  const executeTrade = async () => {
+  const executeTrade = useCallback(async () => {
     if (!activeBot) return;
     
     addLog(`[${activeBot.name}] Analyzing ${activeBot.tradePair} market conditions...`, 'processing');
@@ -81,10 +81,42 @@ const TradingBots = ({ stats, fetchData }) => {
       } else {
         addLog(`Error executing trade: ${data.message}`, 'error');
       }
-    } catch (err) {
+    } catch {
       addLog(`Network error during execution.`, 'error');
     }
-  };
+  }, [activeBot, fetchData, addLog]);
+
+  const stopBot = useCallback(async (reason = "Stopped by user.") => {
+    // Refund the initial capital
+    setLogs(prev => [{ time: new Date().toLocaleTimeString(), msg: `Syncing with ledger... Unlocking Capital...`, type: 'processing'}, ...prev]);
+    
+    try {
+      const user = JSON.parse(sessionStorage.getItem('user'));
+      const token = sessionStorage.getItem('token');
+      
+      await fetch(`${API_BASE_URL}/api/user/bot-action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          botName: activeBot.name,
+          capital: activeBot.capitalAllocated,
+          action: 'stop'
+        })
+      });
+
+      if (fetchData) fetchData(); // Re-sync balance
+    } catch {
+      console.error("Refund failed, contact admin.");
+    }
+    
+    addLog(`🛑 Bot Terminated: ${reason}`, 'warning');
+    addLog(`💰 Initial Allocation Refunded to Balance.`, 'success');
+    setActiveBot(null);
+  }, [activeBot, fetchData, addLog]);
 
   // Main Loop
   useEffect(() => {
@@ -113,7 +145,7 @@ const TradingBots = ({ stats, fetchData }) => {
     }
     
     return () => clearInterval(timerRef.current);
-  }, [activeBot]);
+  }, [activeBot, stopBot, executeTrade, TRADE_INTERVAL_SECONDS]);
 
   const startBot = async () => {
     const capNum = parseFloat(capital);
@@ -152,7 +184,7 @@ const TradingBots = ({ stats, fetchData }) => {
         alert(data.message || "Failed to allocate funds to bot.");
         return;
       }
-    } catch (e) {
+    } catch {
       alert("Network err. Cannot reach server.");
       return;
     }
@@ -178,38 +210,6 @@ const TradingBots = ({ stats, fetchData }) => {
     
     // Execute first trade immediately for instant feedback
     executeTrade();
-  };
-
-  const stopBot = async (reason = "Stopped by user.") => {
-    // Refund the initial capital
-    setLogs(prev => [{ time: new Date().toLocaleTimeString(), msg: `Syncing with ledger... Unlocking Capital...`, type: 'processing'}, ...prev]);
-    
-    try {
-      const user = JSON.parse(sessionStorage.getItem('user'));
-      const token = sessionStorage.getItem('token');
-      
-      await fetch(`${API_BASE_URL}/api/user/bot-action`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          botName: activeBot.name,
-          capital: activeBot.capitalAllocated,
-          action: 'stop'
-        })
-      });
-
-      if (fetchData) fetchData(); // Re-sync balance
-    } catch (e) {
-      console.error("Refund failed, contact admin.");
-    }
-    
-    addLog(`🛑 Bot Terminated: ${reason}`, 'warning');
-    addLog(`💰 Initial Allocation Refunded to Balance.`, 'success');
-    setActiveBot(null);
   };
 
   const formatTime = (seconds) => {

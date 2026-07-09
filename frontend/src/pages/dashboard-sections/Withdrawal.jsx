@@ -14,11 +14,6 @@ const CRYPTO_OPTIONS = [
     { id: 'BNB', label: 'BNB', symbol: 'BNB', network: 'BEP-20', icon: 'B', color: '#f3ba2f' },
 ];
 
-const parseCurrency = (str) => {
-    if (!str) return 0;
-    return parseFloat(str.toString().replace(/[^0-9.-]+/g, '')) || 0;
-};
-
 const Withdrawal = ({ stats }) => {
     const [method, setMethod] = useState('crypto');
     const [selectedCrypto, setSelectedCrypto] = useState('USDT');
@@ -65,8 +60,8 @@ const Withdrawal = ({ stats }) => {
                     const data = await res.json();
                     setHistory(data);
                 }
-            } catch (err) {
-                console.error('Failed to fetch withdrawal history', err);
+            } catch {
+                console.error('Failed to fetch withdrawal history');
             } finally {
                 setHistoryLoading(false);
             }
@@ -121,7 +116,7 @@ const Withdrawal = ({ stats }) => {
 
             setRefId(data.requestId || 'WD-' + Math.random().toString(36).substring(2, 10).toUpperCase());
             setSubmitted(true);
-        } catch (err) {
+        } catch {
             setSubmitError('Network error. Please check your connection.');
         } finally {
             setSubmitting(false);

@@ -11,41 +11,37 @@ const PAIRS = [
 
 const CryptoChart = ({ searchQuery, onPairSelect }) => {
   const [activePair, setActivePair] = useState(PAIRS[0]);
+  const [prevSearchQuery, setPrevSearchQuery] = useState(null);
 
-  useEffect(() => {
-    if (searchQuery) {
-      let label = searchQuery.toUpperCase().trim();
-      let symbol = label;
+  if (searchQuery && searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
+    let label = searchQuery.toUpperCase().trim();
+    let symbol = label;
 
-      // Handle common formats like "BTC/USD" or "BTC/USDT"
-      if (symbol.includes('/')) {
-        const parts = symbol.split('/');
-        const asset = parts[0].trim();
-        const fiat = parts[1].trim();
+    if (symbol.includes('/')) {
+      const parts = symbol.split('/');
+      const asset = parts[0].trim();
+      const fiat = parts[1].trim();
 
-        const commonStocks = ['AAPL', 'TSLA', 'NVDA', 'MSFT', 'AMZN', 'GOOGL', 'META', 'NFLX', 'AMD', 'BABA', 'V', 'TSMC'];
-        const commonForex = ['EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'NZD', 'CHF'];
+      const commonStocks = ['AAPL', 'TSLA', 'NVDA', 'MSFT', 'AMZN', 'GOOGL', 'META', 'NFLX', 'AMD', 'BABA', 'V', 'TSMC'];
+      const commonForex = ['EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'NZD', 'CHF'];
 
-        if (commonStocks.includes(asset)) {
-          symbol = `NASDAQ:${asset}`;
-        } else if (commonForex.includes(asset)) {
-          symbol = `FX:${asset}${fiat}`;
-        } else {
-          // Default to Crypto for everything else
-          // Most global crypto tickers are found on Binance or similar
-          symbol = `BINANCE:${asset}${fiat}`;
-        }
+      if (commonStocks.includes(asset)) {
+        symbol = `NASDAQ:${asset}`;
+      } else if (commonForex.includes(asset)) {
+        symbol = `FX:${asset}${fiat}`;
       } else {
-        // Fallback for simple strings
-        symbol = `BINANCE:${symbol}USDT`;
+        symbol = `BINANCE:${asset}${fiat}`;
       }
-
-      setActivePair({
-        label: label,
-        symbol: symbol
-      });
+    } else {
+      symbol = `BINANCE:${symbol}USDT`;
     }
-  }, [searchQuery]);
+
+    setActivePair({
+      label: label,
+      symbol: symbol
+    });
+  }
 
   const src = `https://www.tradingview.com/widgetembed/?frameElementId=tradingview_chart&symbol=${activePair.symbol}&interval=1&hidesidetoolbar=0&hidetoptoolbar=0&symboledit=1&saveimage=1&toolbarbg=f4f7f9&studies=[]&theme=light&style=1&timezone=Etc%2FUTC&withdateranges=1&showpopupbutton=1&studies_overrides={}&overrides={}&enabled_features=[]&disabled_features=[]&locale=en&utm_source=broker-app&utm_medium=widget&utm_campaign=chart`;
 

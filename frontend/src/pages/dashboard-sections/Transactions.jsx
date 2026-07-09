@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import './Transactions.css';
 
-const Transactions = ({ stats }) => {
+const Transactions = () => {
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');

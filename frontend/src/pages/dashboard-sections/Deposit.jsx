@@ -27,7 +27,6 @@ const Deposit = ({ stats }) => {
     const [depositId, setDepositId]   = useState(null);
     const [error, setError]           = useState('');
     const [proofLoading, setProofLoading] = useState(false);
-    const [proofUploaded, setProofUploaded] = useState(false);
     const [showToast, setShowToast] = useState(false);
     const timerRef = useRef(null);
 
@@ -36,10 +35,15 @@ const Deposit = ({ stats }) => {
         catch { return null; }
     })();
 
+    const statsRef = useRef(stats);
+    useEffect(() => {
+        statsRef.current = stats;
+    }, [stats]);
+
     // Refresh stats on mount to ensure "immediate" reflection of admin changes
     useEffect(() => {
-        if (typeof stats?.refresh === 'function') {
-            stats.refresh();
+        if (typeof statsRef.current?.refresh === 'function') {
+            statsRef.current.refresh();
         }
     }, []);
 
@@ -129,7 +133,6 @@ const Deposit = ({ stats }) => {
         setView('form');
         setError('');
         setDepositId(null);
-        setProofUploaded(false);
         setTimeLeft(COUNTDOWN_SECONDS);
     };
 
@@ -150,7 +153,6 @@ const Deposit = ({ stats }) => {
                 });
 
                 if (res.ok) {
-                    setProofUploaded(true);
                     setShowToast(true);
                     setTimeout(() => setShowToast(false), 5000);
                     setView('confirmed');
