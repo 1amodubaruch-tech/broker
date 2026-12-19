@@ -2,10 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
+  base: '/',
   plugins: [react()],
   server: {
-    watch: {
-      usePolling: true, // This forces Vite to check for file changes constantly
+    port: 5173,
+    host: 'localhost',
+    headers: {
+      'Permissions-Policy': 'unload=()',
+      'X-Content-Type-Options': 'nosniff',
     },
   },
 })

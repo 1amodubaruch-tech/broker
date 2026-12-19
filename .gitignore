@@ -28,3 +28,9 @@ build_output.txt
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# IDE / workspace & utility scripts
+.vscode/
+frontend/scan_css_braces.cjs
+frontend/scan_css_braces.js
+  

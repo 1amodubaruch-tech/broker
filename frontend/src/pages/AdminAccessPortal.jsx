@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import API_BASE_URL from '../config';
 import './AdminAccessPortal.css';
 
 const AdminAccessPortal = () => {
@@ -11,25 +12,49 @@ const AdminAccessPortal = () => {
   const [loading, setLoading] = useState(false);
 
   // Read admin password from environment variable
-  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    // Verify password
-    if (password === ADMIN_PASSWORD) {
-      // Store admin auth token in sessionStorage
-      sessionStorage.setItem('adminPortalAccess', 'true');
-      sessionStorage.setItem('adminAccessTime', new Date().getTime());
-      navigate('/admin-terminal-dashboard');
-    } else {
-      setError('Incorrect password. Access denied.');
-      setPassword('');
+    const enteredPassword = password.trim();
+    if (!enteredPassword) {
+      setError('Please enter the admin password.');
+      setLoading(false);
+      return;
     }
 
-    setLoading(false);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/portal-verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: enteredPassword })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Incorrect password. Access denied.');
+      }
+
+      sessionStorage.setItem('adminPortalAccess', 'true');
+      localStorage.setItem('adminPortalAccess', 'true');
+      sessionStorage.setItem('adminAccessTime', String(Date.now()));
+      localStorage.setItem('adminAccessTime', String(Date.now()));
+      sessionStorage.setItem('adminPortalSecret', enteredPassword);
+      localStorage.setItem('adminPortalSecret', enteredPassword);
+      if (data.adminToken) {
+        sessionStorage.setItem('adminToken', data.adminToken);
+        localStorage.setItem('adminToken', data.adminToken);
+      }
+      window.location.replace('/admin-terminal-dashboard');
+    } catch (err) {
+      setError(err.message || 'Incorrect password. Access denied.');
+      setPassword('');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

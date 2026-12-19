@@ -282,7 +282,14 @@
   font-size: 1.2rem;
 }
 
-.asset-icon.crypto { background: rgba(247, 147, 26, 0.1); color: #f7931a; }
+.asset-icon.crypto { background: rgba(255, 255, 255, 0.05); color: #f7931a; }
+.asset-icon.crypto.icon-btc { background: rgba(247, 147, 26, 0.1); color: #f7931a; }
+.asset-icon.crypto.icon-eth { background: rgba(144, 150, 246, 0.1); color: #b0b7f6; }
+.asset-icon.crypto.icon-sol { background: rgba(20, 241, 149, 0.1); color: #14f195; }
+.asset-icon.crypto.icon-bnb { background: rgba(243, 186, 47, 0.1); color: #f3ba2f; }
+.asset-icon.crypto.icon-xrp { background: rgba(35, 125, 188, 0.1); color: #237dbc; }
+.asset-icon.crypto.icon-ada { background: rgba(0, 51, 173, 0.1); color: #3cc8ff; }
+
 .asset-icon.stock  { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
 .asset-icon.forex  { background: rgba(46, 189, 103, 0.1); color: #2ebd67; }
 
@@ -304,11 +311,24 @@
   align-items: center;
 }
 
-.mock-chart {
+.sparkline-container {
   height: 30px;
   width: 80px;
-  background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.2) 50%, transparent 100%);
-  border-radius: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.sparkline-svg {
+  overflow: visible;
+  filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.15));
+}
+
+.trend-icon {
+  transition: transform 0.3s;
+}
+
+.trend-icon.down {
+  transform: rotate(90deg);
 }
 
 .trend-icon {
@@ -493,3 +513,39 @@
     font-size: 2rem;
   }
 }
+
+@media (max-width: 480px) {
+  .hero-content h1 {
+    font-size: 1.8rem;
+  }
+
+  .section-header h2 {
+    font-size: 1.6rem;
+  }
+
+  .assets-display-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .public-asset-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .why-us-image {
+    height: 260px;
+  }
+}
+
+@media (max-width: 375px) {
+  .hero-content h1 {
+    font-size: 1.5rem;
+  }
+
+  .category-tab {
+    padding: 8px 16px;
+    font-size: 0.82rem;
+  }
+}
+

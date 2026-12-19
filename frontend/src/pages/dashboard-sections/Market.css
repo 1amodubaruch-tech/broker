@@ -235,12 +235,103 @@ body.dark-mode .market-table thead th {
   font-size: 1rem;
 }
 
+.table-sparkline-wrapper {
+  display: flex;
+  align-items: center;
+  height: 30px;
+}
+
+.asset-mini-icon.crypto.icon-btc { background: #f7931a; }
+.asset-mini-icon.crypto.icon-eth { background: #627eea; }
+.asset-mini-icon.crypto.icon-sol { background: #14f195; }
+.asset-mini-icon.crypto.icon-bnb { background: #f3ba2f; }
+.asset-mini-icon.crypto.icon-xrp { background: #237dbc; }
+.asset-mini-icon.crypto.icon-ada { background: #0033ad; }
+
 @media (max-width: 768px) {
-  .market-table thead th:nth-child(2),
-  .market-table td:nth-child(2),
-  .market-table thead th:nth-child(5),
-  .market-table td:nth-child(5) {
+  .dashboard-market-container {
+    padding: 16px;
+  }
+
+  .list-search-wrapper {
+    min-width: 100%;
+  }
+
+  .market-table, 
+  .market-table thead, 
+  .market-table tbody, 
+  .market-table tr, 
+  .market-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .market-table thead {
     display: none;
+  }
+
+  .market-table tbody tr {
+    margin-bottom: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+  }
+
+  .market-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .market-table td:nth-child(1) {
+    /* Asset Name */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .market-table td:nth-child(2),
+  .market-table td:nth-child(6) {
+    /* Category & Status hidden */
+    display: none;
+  }
+
+  .market-table td:nth-child(3) {
+    /* Current Price */
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  .market-table td:nth-child(4) {
+    /* 24h Change */
+    display: inline-flex;
+    margin-top: -4px;
+  }
+
+  .market-table td:nth-child(5) {
+    /* Trend Sparkline */
+    display: block;
+    margin: 8px 0;
+  }
+
+  .market-table td:nth-child(7) {
+    /* Trade Button */
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .market-trade-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
   }
 }
 
@@ -261,7 +352,62 @@ body.dark-mode .market-table thead th {
   z-index: 99;
 }
 
+@media (max-width: 768px) {
+  .market-ticker-tape-container {
+    width: calc(100% + 32px);
+    margin-left: -16px;
+    margin-right: -16px;
+    margin-top: -16px;
+    top: -16px;
+  }
+}
+
 body.dark-mode .market-ticker-tape-container {
   background: #1e2329;
   border-bottom-color: rgba(255, 255, 255, 0.05);
 }
+
+/* =====================================================
+   RESPONSIVE — MARKET MODULE
+   ===================================================== */
+
+@media (max-width: 1024px) {
+  .market-layout { flex-direction: column; }
+  .market-chart-panel { flex: none; width: 100%; }
+  .market-right-panel { width: 100%; }
+}
+
+@media (max-width: 768px) {
+  .market-page-title { font-size: 1.4rem; }
+
+  .market-filter-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .market-tab-btn { white-space: nowrap; }
+
+  .market-assets-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .market-assets-table { min-width: 560px; }
+
+  .market-top-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  .market-search-bar { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .market-page-title { font-size: 1.2rem; }
+  .market-assets-table { min-width: 480px; font-size: 0.8rem; }
+}
+
+@media (max-width: 375px) {
+  .market-page-title { font-size: 1.05rem; }
+}
+

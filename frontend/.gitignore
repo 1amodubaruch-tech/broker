@@ -1,6 +1,8 @@
 # Environment Variables - Local/Secrets
+.env
 .env.local
 .env.*.local
+!.env.example
 
 # Dependencies
 node_modules/
@@ -21,6 +23,10 @@ node_modules/
 *.swo
 *~
 .DS_Store
+
+# Utility scripts
+scan_css_braces.cjs
+scan_css_braces.js
 
 # Logs
 npm-debug.log*

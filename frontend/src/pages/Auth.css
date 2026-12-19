@@ -194,6 +194,14 @@ select.auth-input option {
   transform: translateY(-1px);
 }
 
+.auth-btn:disabled,
+.social-btn:disabled,
+.toggle-link[disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
 .auth-footer {
   margin-top: 25px;
   color: #848e9c;
@@ -308,6 +316,91 @@ select.auth-input option {
 @keyframes overlayFadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* ── Light mode fixes for auth screen ─────────────────────────── */
+body.light-mode .auth-page-wrapper {
+  background-color: #f4f7fb;
+}
+
+body.light-mode .auth-page-wrapper::before {
+  opacity: 0.16;
+}
+
+body.light-mode .auth-background-overlay {
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.92) 0%, rgba(240, 244, 248, 0.96) 100%);
+}
+
+body.light-mode .auth-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 24px 52px rgba(15, 23, 42, 0.12);
+}
+
+body.light-mode .auth-title {
+  color: #0f172a;
+}
+
+body.light-mode .auth-subtitle,
+body.light-mode .auth-footer,
+body.light-mode .auth-options,
+body.light-mode .remember-me,
+body.light-mode .auth-divider {
+  color: #475569;
+}
+
+body.light-mode .input-icon {
+  color: #2563eb;
+}
+
+body.light-mode .password-toggle {
+  color: #64748b;
+}
+
+body.light-mode .auth-input {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+body.light-mode .auth-input::placeholder {
+  color: #64748b;
+}
+
+body.light-mode .auth-input:-webkit-autofill,
+body.light-mode .auth-input:-webkit-autofill:hover,
+body.light-mode .auth-input:-webkit-autofill:focus,
+body.light-mode .auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
+body.light-mode .auth-input:focus {
+  background: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+body.light-mode select.auth-input option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+body.light-mode .social-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.light-mode .social-btn:hover {
+  background: #f8fafc;
+  border-color: rgba(37, 99, 235, 0.28);
+}
+
+body.light-mode .toggle-link,
+body.light-mode .forgot-password {
+  color: #2563eb;
 }
 
 .login-overlay-card {
@@ -533,6 +626,12 @@ select.auth-input option {
 }
 
 /* Label */
+.recaptcha-inline-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .recaptcha-label {
   flex: 1;
   font-size: 0.9rem;
@@ -561,7 +660,36 @@ select.auth-input option {
   font-size: 0.52rem;
   color: #64748b;
   line-height: 1;
-}
+  }
+
+  .recaptcha-error {
+    color: #f6465d;
+    font-size: 0.85rem;
+    margin-top: 10px;
+    line-height: 1.4;
+  }
+
+  .recaptcha-box.loading {
+    opacity: 0.85;
+    pointer-events: none;
+    border-color: rgba(74, 144, 217, 0.4);
+  }
+
+  .recaptcha-box.loading .recaptcha-label,
+  .recaptcha-box.loading .recaptcha-sub {
+    color: #94a3b8;
+  }
+
+  .recaptcha-box.loading::after {
+    content: 'Verifying...';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #2ebd67;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
 
 /* =========================================
    DISABLED AUTH BUTTON

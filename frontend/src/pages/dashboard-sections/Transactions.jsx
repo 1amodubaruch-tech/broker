@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import API_BASE_URL from '../../config';
+import LogoLoader from '../../components/LogoLoader';
 import {
     ArrowUpRight,
     ArrowDownLeft,
@@ -19,16 +20,49 @@ import {
     ArrowLeftRight,
     FileText,
     Package,
-    Cpu
+    Cpu,
+    Sparkles,
+    Gift,
+    Wallet,
+    X,
+    ArrowRight
 } from 'lucide-react';
 import './Transactions.css';
 
-const Transactions = () => {
+const BONUS_POPUP_DURATION = 5; // seconds
+
+const Transactions = ({ bonusNotification, onDismissBonus, onNavigate }) => {
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [dateFilter, setDateFilter] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
+
+    // Bonus popup is rendered globally in Dashboard.jsx (single source of truth — prevents duplicate popups)
+    const [showBonusPopup, setShowBonusPopup] = useState(false);
+    const [bonusCountdown, setBonusCountdown] = useState(BONUS_POPUP_DURATION);
+    const bonusTimerRef = useRef(null);
+    const bonusShownKey = `bonus_popup_shown_${bonusNotification?.amount || ''}_${bonusNotification?.creditedAt || ''}`;
+
+    // Countdown timer for bonus popup
+    useEffect(() => {
+        if (!showBonusPopup) return;
+        if (bonusCountdown <= 0) {
+            handleDismissBonusPopup();
+            return;
+        }
+        bonusTimerRef.current = setTimeout(() => {
+            setBonusCountdown(prev => prev - 1);
+        }, 1000);
+        return () => clearTimeout(bonusTimerRef.current);
+    }, [showBonusPopup, bonusCountdown]);
+
+    const handleDismissBonusPopup = useCallback(() => {
+        setShowBonusPopup(false);
+        clearTimeout(bonusTimerRef.current);
+        try { sessionStorage.setItem(bonusShownKey, '1'); } catch (e) { }
+        if (onDismissBonus) onDismissBonus();
+    }, [bonusShownKey, onDismissBonus]);
 
     const fetchTransactions = useCallback(async () => {
         try {
@@ -94,6 +128,7 @@ const Transactions = () => {
             case 'Plan_Purchase': return <Package size={16} />;
             case 'Bot_Allocation': return <Cpu size={16} />;
             case 'Bot_Deallocation': return <RefreshCw size={16} />;
+            case 'Bonus': return <Gift size={16} />;
             default: return <CreditCard size={16} />;
         }
     };
@@ -134,6 +169,91 @@ const Transactions = () => {
 
     return (
         <div className="history-container fade-in">
+
+            {/* ══ BONUS CONGRATULATION POPUP ══ */}
+            {showBonusPopup && (
+                <div className="bonus-popup-overlay" role="dialog" aria-modal="true" aria-labelledby="bonus-popup-title">
+                    <div className="bonus-popup-card">
+                        {/* Glow effect */}
+                        <div className="bonus-popup-glow" aria-hidden="true" />
+
+                        {/* Close + Timer */}
+                        <div className="bonus-popup-top-bar">
+                            <div className="bonus-popup-timer">
+                                <svg className="bonus-timer-ring" viewBox="0 0 36 36" aria-hidden="true">
+                                    <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
+                                    <circle
+                                        cx="18" cy="18" r="15" fill="none"
+                                        stroke="#00e5c3"
+                                        strokeWidth="2.5"
+                                        strokeDasharray={`${(bonusCountdown / BONUS_POPUP_DURATION) * 94.25} 94.25`}
+                                        strokeLinecap="round"
+                                        transform="rotate(-90 18 18)"
+                                        style={{ transition: 'stroke-dasharray 0.9s linear' }}
+                                    />
+                                </svg>
+                                <span className="bonus-timer-count">{bonusCountdown}</span>
+                            </div>
+                            <button
+                                className="bonus-popup-close"
+                                onClick={handleDismissBonusPopup}
+                                aria-label="Close bonus notification"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        {/* Icon + Badge */}
+                        <div className="bonus-popup-icon-wrap">
+                            <div className="bonus-popup-icon-ring">
+                                <Gift size={28} className="bonus-popup-gift-icon" />
+                            </div>
+                            <span className="bonus-popup-badge">
+                                <Sparkles size={11} /> Profit Credited
+                            </span>
+                        </div>
+
+                        {/* Content */}
+                        <div className="bonus-popup-body">
+                            <h3 className="bonus-popup-title" id="bonus-popup-title">
+                                🎉 Congratulations!
+                            </h3>
+                            <p className="bonus-popup-amount">
+                                {bonusNotification?.amount || '$0.00'}
+                            </p>
+                            {bonusNotification?.note && (
+                                <div className="bonus-popup-note">
+                                    <span className="bonus-popup-note-label">Reason</span>
+                                    <p className="bonus-popup-note-text">{bonusNotification.note}</p>
+                                </div>
+                            )}
+                            <p className="bonus-popup-desc">
+                                Your account has been credited with a bonus profit. Deposit and invest now to enjoy even more bonuses and an enhanced trading experience!
+                            </p>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="bonus-popup-actions">
+                            <button
+                                className="bonus-popup-btn-deposit"
+                                onClick={() => { handleDismissBonusPopup(); if (onNavigate) onNavigate('Deposit'); }}
+                            >
+                                <Wallet size={15} />
+                                <span>Deposit Now</span>
+                                <ArrowRight size={14} />
+                            </button>
+                            <button
+                                className="bonus-popup-btn-invest"
+                                onClick={() => { handleDismissBonusPopup(); if (onNavigate) onNavigate('Packages'); }}
+                            >
+                                <Package size={15} />
+                                <span>Invest &amp; Earn</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="history-header">
                 <div className="history-title-area">
                     <h2 className="history-main-title">Transactions</h2>
@@ -166,7 +286,7 @@ const Transactions = () => {
 
             <div className="history-toolbar">
                 <div className="type-filters">
-                    {['All', 'Deposit', 'Withdrawal', 'Trade_Margin', 'Trade_Profit', 'Plan_Purchase', 'Bot_Allocation', 'Referral_Bonus', 'Conversion'].map(f => (
+                    {['All', 'Bonus', 'Deposit', 'Withdrawal', 'Trade_Margin', 'Trade_Profit', 'Plan_Purchase', 'Bot_Allocation', 'Referral_Bonus', 'Conversion'].map(f => (
                         <button
                             key={f}
                             className={`type-filter-btn ${filter === f ? 'active' : ''}`}
@@ -189,10 +309,7 @@ const Transactions = () => {
 
             <div className="history-content">
                 {loading ? (
-                    <div className="history-loading">
-                        <div className="loader"></div>
-                        <p>Loading your financial records...</p>
-                    </div>
+                    <LogoLoader size="md" text="Loading Financial Records" subtext="Decrypting and verifying ledger entries..." />
                 ) : Object.keys(groupedData).length > 0 ? (
                     Object.entries(groupedData).map(([day, trxs]) => (
                         <div key={day} className="day-group">
@@ -201,6 +318,10 @@ const Transactions = () => {
                                 {trxs.map(trx => {
                                     const style = getStatusStyle(trx.status);
                                     const isDebit = trx.type === 'Trade_Margin' || trx.type === 'Withdrawal' || trx.type === 'Plan_Purchase' || trx.type === 'Bot_Allocation' || (trx.type === 'Adjustment' && trx.amount < 0) || (trx.type === 'Conversion' && trx.amount < 0);
+                                    const rawDesc = String(trx.description || '');
+                                    const dashSplitIdx = rawDesc.indexOf('—');
+                                    const baseDesc = dashSplitIdx !== -1 ? rawDesc.slice(0, dashSplitIdx).trim() : rawDesc;
+                                    const bonusNote = (trx.note || (dashSplitIdx !== -1 ? rawDesc.slice(dashSplitIdx + 1).trim() : '')).trim();
                                     return (
                                         <div key={trx._id} className="trx-card">
                                             <div className="trx-icon-wrapper" style={{ color: style.color, background: style.bg }}>
@@ -214,11 +335,17 @@ const Transactions = () => {
                                                     </span>
                                                 </div>
                                                 <div className="trx-meta-row">
-                                                    <span className="trx-desc">{sanitizeTransactionDescription(trx.description)}</span>
+                                                    <span className="trx-desc">{sanitizeTransactionDescription(baseDesc)}</span>
                                                     <span className="trx-status-badge" style={{ color: style.color, background: style.bg }}>
                                                         {trx.status}
                                                     </span>
                                                 </div>
+                                                {bonusNote && (
+                                                    <div className="trx-note-pill">
+                                                        <span className="trx-note-label">Reason:</span>
+                                                        <span className="trx-note-text">{bonusNote}</span>
+                                                    </div>
+                                                )}
                                                 <div className="trx-footer-row">
                                                     <div className="trx-id-group">
                                                         <span className="trx-id">ID: {trx._id}</span>

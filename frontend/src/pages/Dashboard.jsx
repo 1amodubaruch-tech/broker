@@ -1,11 +1,14 @@
-import React, { useEffect, useState, useCallback } from 'react';
+
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Wallet, ShoppingCart, Package,
   BarChart3, FileText, HelpCircle, Settings,
   LogOut, Search, Bell, TrendingUp, TrendingDown,
-  Cpu,
-  Moon, Sun, Sunrise, Sunset, Eye, EyeOff, Zap, Clock, ArrowUpCircle, ArrowDownCircle, ChevronDown, RefreshCw, X, Users, Menu
+  Cpu, CheckCheck, BellOff, Shield, ShieldAlert,
+  Moon, Sun, Sunrise, Sunset, Eye, EyeOff, Zap, Clock, ArrowUpCircle, ArrowDownCircle, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RefreshCw, X, Users, Menu,
+  Sparkles, Gift, ArrowRight, Trash2
 } from 'lucide-react';
 import './Dashboard.css';
 import API_BASE_URL from '../config';
@@ -21,10 +24,12 @@ import TradingBots from './dashboard-sections/TradingBots.jsx';
 import Market from './dashboard-sections/Market.jsx';
 import Packages from './dashboard-sections/Packages.jsx';
 import Referrals from './dashboard-sections/Referrals.jsx';
+import P2PWithdrawal from './p2p withdrawal.jsx';
 
 import { TRADE_ASSETS } from '../data/assets.js';
 import { useTheme } from '../context/ThemeContext.jsx';
-import logo from '../assets/logo.jpg';
+import { useToast } from '../context/ToastContext.jsx';
+import logo from '../assets/logo.png';
 
 
 const SUGGESTIONS = TRADE_ASSETS.map(a => a.name);
@@ -56,9 +61,197 @@ const getTimeGreeting = (timezone) => {
   }
 };
 
+// ─── Trades History Table Component ──────────────────────────────────────────
+const TradesHistoryTable = ({
+  activeTradeTab, setActiveTradeTab,
+  dashStats, livePrices, btcPrice,
+  calculatePnLResult, setSearchQuery,
+  handleTradeChange, handleCloseTrade
+}) => {
+  const scrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 8);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    checkScroll();
+    el.addEventListener('scroll', checkScroll);
+    const ro = new ResizeObserver(checkScroll);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', checkScroll); ro.disconnect(); };
+  }, [activeTradeTab, dashStats.recentTrades]);
+
+  const scrollBy = (dir) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 220, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="new-table-card trade-tabs-card">
+      <div className="new-table-header">
+        <div className="trade-tabs">
+          <button
+            className={`trade-tab-btn ${activeTradeTab === 'Open' ? 'active' : ''}`}
+            onClick={() => setActiveTradeTab('Open')}
+          >Open Trades</button>
+          <button
+            className={`trade-tab-btn ${activeTradeTab === 'Closed' ? 'active' : ''}`}
+            onClick={() => setActiveTradeTab('Closed')}
+          >Closed Trades</button>
+          <button
+            className={`trade-tab-btn ${activeTradeTab === 'All' ? 'active' : ''}`}
+            onClick={() => setActiveTradeTab('All')}
+          >All Trades</button>
+        </div>
+      </div>
+
+      {/* Scroll wrapper with fade shadows + nav buttons */}
+      <div className="trades-scroll-outer">
+        {canScrollLeft && (
+          <button className="trades-scroll-btn trades-scroll-btn--left" onClick={() => scrollBy(-1)} aria-label="Scroll left">
+            <ChevronLeft size={18} />
+          </button>
+        )}
+
+        <div
+          className="trades-scroll-container"
+          ref={scrollRef}
+        >
+          {activeTradeTab === 'Open' ? (
+            <table className="new-data-table">
+              <thead>
+                <tr>
+                  <th>Pair</th><th>Side</th><th>Amount</th>
+                  <th>Entry Price</th><th>Current</th><th>P/L</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dashStats.recentTrades || []).filter(t => t.status !== 'Closed').map((trx, i) => (
+                  <tr key={i} onClick={() => { setSearchQuery(trx.pair); handleTradeChange('pair', trx.pair); }} style={{ cursor: 'pointer' }}>
+                    <td><strong>{trx.pair}</strong></td>
+                    <td style={{ color: trx.side === 'BUY' ? '#00b69b' : '#f93c65', fontWeight: 600 }}>{trx.side}</td>
+                    <td>{trx.amount}</td>
+                    <td>{parseFloat(trx.entryPrice || 0).toLocaleString()}</td>
+                    <td>{(livePrices[trx.pair] || btcPrice).toLocaleString()}</td>
+                    <td style={{ color: calculatePnLResult(trx).isPositive ? '#00b69b' : '#f93c65', fontWeight: 700 }}>
+                      <div className="live-pl-pulse" key={livePrices[trx.pair]}>{calculatePnLResult(trx).value}</div>
+                    </td>
+                    <td>
+                      <button className="stop-trade-btn" onClick={(e) => { e.stopPropagation(); handleCloseTrade(trx.id); }}>Stop</button>
+                    </td>
+                  </tr>
+                ))}
+                {(dashStats.recentTrades || []).filter(t => t.status !== 'Closed').length === 0 && (
+                  <tr><td colSpan="7" className="trades-empty-cell">No open trades</td></tr>
+                )}
+              </tbody>
+            </table>
+          ) : activeTradeTab === 'Closed' ? (
+            <table className="new-data-table">
+              <thead>
+                <tr>
+                  <th>Pair</th><th>Side</th><th>Amount</th>
+                  <th>Entry Price</th><th>P/L</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dashStats.recentTrades || []).filter(t => t.status === 'Closed').map((trx, i) => (
+                  <tr key={i} onClick={() => { setSearchQuery(trx.pair); handleTradeChange('pair', trx.pair); }} style={{ cursor: 'pointer' }}>
+                    <td><strong>{trx.pair}</strong></td>
+                    <td style={{ color: trx.side === 'BUY' ? '#00b69b' : '#f93c65', fontWeight: 600 }}>{trx.side}</td>
+                    <td>{trx.amount}</td>
+                    <td>{parseFloat(trx.entryPrice || 0).toLocaleString()}</td>
+                    <td style={{ color: calculatePnLResult(trx).isPositive ? '#00b69b' : '#f93c65', fontWeight: 700 }}>
+                      {calculatePnLResult(trx).value}
+                    </td>
+                    <td>
+                      <span className="trade-closed-badge">Closed</span>
+                    </td>
+                  </tr>
+                ))}
+                {(dashStats.recentTrades || []).filter(t => t.status === 'Closed').length === 0 && (
+                  <tr><td colSpan="6" className="trades-empty-cell">No closed trades</td></tr>
+                )}
+              </tbody>
+            </table>
+          ) : (
+            <table className="new-data-table">
+              <thead>
+                <tr>
+                  <th>Pair</th><th>Side</th><th>Amount</th>
+                  <th>Entry Price</th><th>P/L</th><th>Status / Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dashStats.recentTrades || []).map((trx, i) => (
+                  <tr key={i} onClick={() => { setSearchQuery(trx.pair); handleTradeChange('pair', trx.pair); }} style={{ cursor: 'pointer' }}>
+                    <td><strong>{trx.pair}</strong></td>
+                    <td style={{ color: trx.side === 'BUY' ? '#00b69b' : '#f93c65', fontWeight: 600 }}>{trx.side}</td>
+                    <td>{trx.amount}</td>
+                    <td>{parseFloat(trx.entryPrice || 0).toLocaleString()}</td>
+                    <td style={{ color: calculatePnLResult(trx).isPositive ? '#00b69b' : '#f93c65', fontWeight: 700 }}>
+                      {trx.status !== 'Closed' ? (
+                        <div className="live-pl-pulse" key={livePrices[trx.pair]}>{calculatePnLResult(trx).value}</div>
+                      ) : calculatePnLResult(trx).value}
+                    </td>
+                    <td>
+                      {trx.status !== 'Closed' ? (
+                        <button className="stop-trade-btn" onClick={(e) => { e.stopPropagation(); handleCloseTrade(trx.id); }}>Stop</button>
+                      ) : (
+                        <span className="trade-closed-badge">Closed</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {(dashStats.recentTrades || []).length === 0 && (
+                  <tr><td colSpan="6" className="trades-empty-cell">No trades found</td></tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {canScrollRight && (
+          <button className="trades-scroll-btn trades-scroll-btn--right" onClick={() => scrollBy(1)} aria-label="Scroll right">
+            <ChevronRight size={18} />
+          </button>
+        )}
+      </div>
+
+      {/* Bottom scroll track bar — always visible on mobile/tablet */}
+      {(canScrollLeft || canScrollRight) && (
+        <div className="trades-scroll-hint">
+          <span className="trades-scroll-hint-label">
+            <ChevronLeft size={13} style={{ opacity: canScrollLeft ? 1 : 0.3 }} />
+            Scroll to view all columns
+            <ChevronRight size={13} style={{ opacity: canScrollRight ? 1 : 0.3 }} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Dashboard = ({ setAuth }) => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const { notify } = useToast();
+  const [user, setUser] = useState(() => {
+    try {
+      const loggedInUserString = sessionStorage.getItem('user');
+      return loggedInUserString ? JSON.parse(loggedInUserString) : null;
+    } catch {
+      return null;
+    }
+  });
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeTradeTab, setActiveTradeTab] = useState('Open');
@@ -67,22 +260,34 @@ const Dashboard = ({ setAuth }) => {
   const [tempSearch, setTempSearch] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const { theme, setTheme } = useTheme();
+  // Derive isDark and toggleTheme from the theme context
   const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const toggleTheme = () => setTheme(isDark ? 'light' : 'dark');
+  const [checkingMaintenance, setCheckingMaintenance] = useState(false);
+  const [maintenanceNoticeFeedback, setMaintenanceNoticeFeedback] = useState(null);
   const [dashStats, setDashStats] = useState(() => {
+    let loggedInUser = null;
     try {
-      const loggedInUserString = sessionStorage.getItem('user');
+      const loggedInUserString = sessionStorage.getItem('user') || localStorage.getItem('user');
       if (loggedInUserString) {
-        const loggedInUser = JSON.parse(loggedInUserString);
-        const cached = sessionStorage.getItem(`dashStats_${loggedInUser.id}`);
+        loggedInUser = JSON.parse(loggedInUserString);
+        const userId = loggedInUser.id || loggedInUser._id;
+        const cached = sessionStorage.getItem(`dashStats_${userId}`) || localStorage.getItem(`dashStats_${userId}`);
         if (cached) {
-          return JSON.parse(cached);
+          const parsed = JSON.parse(cached);
+          if (loggedInUser.isVerified) {
+            parsed.isVerified = true;
+          }
+          return parsed;
         }
       }
     } catch (e) {
       console.error('Error reading cached dashboard stats:', e);
     }
     return {
-      fullName: '', role: 'user',
+      fullName: loggedInUser?.fullName || loggedInUser?.name || '',
+      role: loggedInUser?.role || 'user',
+      isVerified: Boolean(loggedInUser?.isVerified),
       totalSales: '$0.00', totalPurchases: '$0.00',
       totalPaid: '$0.00', profits: '$0.00',
       accountBalance: '$0.00',
@@ -95,14 +300,582 @@ const Dashboard = ({ setAuth }) => {
       balances: {}
     };
   });
+
+  // Authoritative verification check across state and session storage
+  const isAccountVerified = Boolean(
+    dashStats?.isVerified === true ||
+    user?.isVerified === true ||
+    (() => {
+      try {
+        const u = JSON.parse(sessionStorage.getItem('user') || '{}');
+        return u?.isVerified === true;
+      } catch {
+        return false;
+      }
+    })()
+  );
+
+  // Sign-Up / Admin Profit Bonus State & Logic
+  const [bonusDismissed, setBonusDismissed] = useState(false);
+  // Only show bonus when admin explicitly set bonusNotification.active = true
+  const bonusActive = dashStats.bonusNotification?.active === true;
+  const bonusAmount = dashStats.bonusNotification?.amount || '$0.00';
+  const resolvedBonusNote = useMemo(() => {
+    const directNote = (dashStats.bonusNotification?.note || '').trim();
+    if (directNote) return directNote;
+
+    const activeAmt = parseCurrency(dashStats.bonusNotification?.amount);
+    const activeTime = dashStats.bonusNotification?.creditedAt
+      ? new Date(dashStats.bonusNotification.creditedAt).getTime()
+      : null;
+
+    if (Array.isArray(dashStats.recentBonuses) && dashStats.recentBonuses.length > 0) {
+      // Find matching recent bonus transaction (same amount, closest in time)
+      const match = dashStats.recentBonuses.find(b => {
+        const bAmt = parseCurrency(b.amount);
+        if (activeAmt > 0 && Math.abs(bAmt - activeAmt) > 0.01) return false;
+        if (activeTime && b.createdAt) {
+          const diffMs = Math.abs(new Date(b.createdAt).getTime() - activeTime);
+          return diffMs < 10 * 60 * 1000; // within 10 minutes
+        }
+        return true;
+      }) || dashStats.recentBonuses[0];
+
+      if (match?.note && match.note.trim()) return match.note.trim();
+      if (match?.description && match.description.includes('—')) {
+        const extracted = match.description.split('—').slice(1).join('—').trim();
+        if (extracted) return extracted;
+      }
+    }
+
+    return '';
+  }, [dashStats.bonusNotification?.note, dashStats.bonusNotification?.amount, dashStats.bonusNotification?.creditedAt, dashStats.recentBonuses]);
+  const bonusStorageKey = `dismissed_bonus_${user?.id || user?._id || 'user'}_${dashStats.bonusNotification?.creditedAt || dashStats.bonusNotification?.amount || '0'}`;
+  const isBonusDismissedInSession = typeof window !== 'undefined' && sessionStorage.getItem(bonusStorageKey) === '1';
+
+  // The bonus only shows in Transactions tab now — this state is used to dismiss it from backend
+  const showBonusBanner = false; // Disabled from Dashboard — shown in Transactions instead
+
+  const handleDismissBonus = async () => {
+    setBonusDismissed(true);
+    try {
+      sessionStorage.setItem(bonusStorageKey, '1');
+      setDashStats(prev => ({
+        ...prev,
+        bonusNotification: { ...(prev.bonusNotification || {}), active: false }
+      }));
+      const token = sessionStorage.getItem('token');
+      if (token) {
+        fetch(`${API_BASE_URL}/api/user/dismiss-bonus`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  };
+
+  // ── Global Bonus Popup State ──
+  const BONUS_POPUP_DURATION = 5; // seconds
+  const [showGlobalBonusPopup, setShowGlobalBonusPopup] = useState(false);
+  const [bonusCountdown, setBonusCountdown] = useState(BONUS_POPUP_DURATION);
+  const bonusTimerRef = useRef(null);
+
+  // Show popup when bonus becomes active
+  useEffect(() => {
+    if (bonusActive && !isBonusDismissedInSession && !bonusDismissed) {
+      setShowGlobalBonusPopup(true);
+      setBonusCountdown(BONUS_POPUP_DURATION);
+    }
+  }, [bonusActive, isBonusDismissedInSession, bonusDismissed]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!showGlobalBonusPopup) return;
+    if (bonusCountdown <= 0) {
+      handleDismissBonus();
+      setShowGlobalBonusPopup(false);
+      return;
+    }
+    bonusTimerRef.current = setTimeout(() => setBonusCountdown(prev => prev - 1), 1000);
+    return () => clearTimeout(bonusTimerRef.current);
+  }, [showGlobalBonusPopup, bonusCountdown]);
+
+  const handleCloseBonusPopup = () => {
+    setShowGlobalBonusPopup(false);
+    clearTimeout(bonusTimerRef.current);
+    handleDismissBonus();
+  };
+
   const [showBalance, setShowBalance] = useState(true);
   const [showConvertModal, setShowConvertModal] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState('USD');
   const [convertForm, setConvertForm] = useState({ from: 'USD', to: 'BTC', amount: '' });
-  const [btcPrice, setBtcPrice] = useState(65000); // Default fallback
-  const [livePrices, setLivePrices] = useState({ 'BTC/USD': 65000 });
+  const [btcPrice, setBtcPrice] = useState(() => {
+    try {
+      const cached = localStorage.getItem('lastBtcPrice');
+      return cached ? parseFloat(cached) : 65000;
+    } catch {
+      return 65000;
+    }
+  });
+  const [livePrices, setLivePrices] = useState(() => {
+    try {
+      const cached = localStorage.getItem('lastLivePrices');
+      return cached ? JSON.parse(cached) : { 'BTC/USD': 65000 };
+    } catch {
+      return { 'BTC/USD': 65000 };
+    }
+  });
 
   const isAdmin = dashStats.role === 'admin';
+
+  // Real-time synchronization when user updates profile details or avatar in Settings
+  useEffect(() => {
+    const handleProfileUpdate = (e) => {
+      const updated = e.detail;
+      if (updated) {
+        setUser(prev => ({ ...(prev || {}), ...updated }));
+        setDashStats(prev => ({
+          ...(prev || {}),
+          fullName: updated.fullName || prev?.fullName,
+          profilePicture: updated.profilePicture !== undefined ? updated.profilePicture : prev?.profilePicture,
+          country: updated.country || prev?.country,
+          timezone: updated.timezone || prev?.timezone
+        }));
+      }
+    };
+    window.addEventListener('userProfileUpdated', handleProfileUpdate);
+    return () => window.removeEventListener('userProfileUpdated', handleProfileUpdate);
+  }, []);
+
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+
+  // Helper to get active user ID
+  const getActiveUserId = useCallback(() => {
+    if (user?.id || user?._id) return user.id || user._id;
+    try {
+      const stored = JSON.parse(sessionStorage.getItem('user') || '{}');
+      return stored.id || stored._id || 'user';
+    } catch {
+      return 'user';
+    }
+  }, [user]);
+
+  // Load persistently read notification IDs for this user
+  const [readNotifIds, setReadNotifIds] = useState(() => {
+    try {
+      const uId = JSON.parse(sessionStorage.getItem('user') || '{}').id || 'user';
+      const stored = localStorage.getItem(`readNotifIds_${uId}`) || sessionStorage.getItem('readNotifIds');
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch (e) {
+      return new Set();
+    }
+  });
+
+  // Persistently deleted notification IDs — notifications stay until user explicitly removes them
+  const [deletedNotifIds, setDeletedNotifIds] = useState(() => {
+    try {
+      const uId = JSON.parse(sessionStorage.getItem('user') || '{}').id || 'user';
+      const stored = localStorage.getItem(`deletedNotifIds_${uId}`);
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch (e) {
+      return new Set();
+    }
+  });
+
+  const [bellCoords, setBellCoords] = useState({ top: 70, right: 16 });
+  const notifWrapperRef = useRef(null);
+  const nDropBodyRef = useRef(null);
+  const [nCanScrollUp, setNCanScrollUp] = useState(false);
+  const [nCanScrollDown, setNCanScrollDown] = useState(false);
+
+  // Filter unread notifications deterministically (exclude deleted ones from badge count)
+  const unreadNotifications = useMemo(() => {
+    if (!notifications || notifications.length === 0) return [];
+    return notifications.filter(n => !readNotifIds.has(n.id) && !deletedNotifIds.has(n.id));
+  }, [notifications, readNotifIds, deletedNotifIds]);
+
+  // Red beeping/badge indicator: TRUE only when there are unread notifications
+  const hasUnread = unreadNotifications.length > 0;
+
+  // Bell ring/shake state (animates once only when a brand new notification arrives)
+  const [isBellRinging, setIsBellRinging] = useState(false);
+  const prevUnreadCountRef = useRef(0);
+
+  // Calculate bell coords for top-level portal positioning on desktop
+  const updateBellCoords = useCallback(() => {
+    if (notifWrapperRef.current) {
+      const rect = notifWrapperRef.current.getBoundingClientRect();
+      setBellCoords({
+        top: Math.max(rect.bottom + 8, 64),
+        right: Math.max(window.innerWidth - rect.right, 12),
+      });
+    }
+  }, []);
+
+  // Mark all notifications as read & save persistently
+  const markAllNotificationsRead = useCallback(() => {
+    const uId = getActiveUserId();
+    const now = Date.now();
+    try {
+      localStorage.setItem(`lastNotifViewTime_${uId}`, String(now));
+    } catch (e) {}
+
+    setReadNotifIds(prev => {
+      const updated = new Set(prev);
+      if (notifications && notifications.length > 0) {
+        notifications.forEach(n => updated.add(n.id));
+      }
+      try {
+        localStorage.setItem(`readNotifIds_${uId}`, JSON.stringify(Array.from(updated)));
+        sessionStorage.setItem('readNotifIds', JSON.stringify(Array.from(updated)));
+      } catch (e) {}
+      return updated;
+    });
+  }, [notifications, getActiveUserId]);
+
+  // Mark a single notification as read
+  const markSingleNotificationRead = useCallback((id) => {
+    const uId = getActiveUserId();
+    setReadNotifIds(prev => {
+      if (prev.has(id)) return prev;
+      const updated = new Set(prev).add(id);
+      try {
+        localStorage.setItem(`readNotifIds_${uId}`, JSON.stringify(Array.from(updated)));
+        sessionStorage.setItem('readNotifIds', JSON.stringify(Array.from(updated)));
+      } catch (e) {}
+      return updated;
+    });
+  }, [getActiveUserId]);
+
+  // Delete a single notification permanently (persisted in localStorage)
+  const deleteNotification = useCallback((id, e) => {
+    if (e) e.stopPropagation();
+    const uId = getActiveUserId();
+    setDeletedNotifIds(prev => {
+      const updated = new Set(prev).add(id);
+      try {
+        localStorage.setItem(`deletedNotifIds_${uId}`, JSON.stringify(Array.from(updated)));
+      } catch (err) {}
+      return updated;
+    });
+    // Also mark as read when deleting
+    markSingleNotificationRead(id);
+  }, [getActiveUserId, markSingleNotificationRead]);
+
+  // When dropdown is toggled open/closed: only mark as read visually, don't auto-delete
+  const handleToggleNotifications = useCallback(() => {
+    const nextState = !showNotifications;
+    // Mark all as read (dismiss badge) but keep notifications visible until user deletes
+    if (nextState) {
+      markAllNotificationsRead();
+      updateBellCoords();
+    }
+    setShowNotifications(nextState);
+  }, [showNotifications, markAllNotificationsRead, updateBellCoords]);
+
+  // Keep bell coords updated on scroll/resize when open
+  useEffect(() => {
+    if (!showNotifications) return;
+    updateBellCoords();
+    const handleRecalc = () => updateBellCoords();
+    window.addEventListener('resize', handleRecalc);
+    window.addEventListener('scroll', handleRecalc, true);
+    return () => {
+      window.removeEventListener('resize', handleRecalc);
+      window.removeEventListener('scroll', handleRecalc, true);
+    };
+  }, [showNotifications, updateBellCoords]);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    if (!showNotifications) return;
+    const handleClickOutside = (e) => {
+      const dropEl = document.querySelector('.notifications-dropdown');
+      if (
+        notifWrapperRef.current && 
+        !notifWrapperRef.current.contains(e.target) &&
+        dropEl && 
+        !dropEl.contains(e.target)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [showNotifications]);
+
+  // If dropdown is open and new notifications arrive, mark them as read (badge dismissed) but keep them visible
+  useEffect(() => {
+    if (showNotifications && notifications.length > 0) {
+      const anyUnread = notifications.some(n => !readNotifIds.has(n.id) && !deletedNotifIds.has(n.id));
+      if (anyUnread) {
+        markAllNotificationsRead();
+      }
+    }
+  }, [showNotifications, notifications, readNotifIds, deletedNotifIds, markAllNotificationsRead]);
+
+  // Bell ring animation: fires only when a brand new unread notification arrives
+  useEffect(() => {
+    const count = unreadNotifications.length;
+    if (count > prevUnreadCountRef.current && !showNotifications && prevUnreadCountRef.current !== 0) {
+      setIsBellRinging(true);
+      const timer = setTimeout(() => setIsBellRinging(false), 800);
+      return () => clearTimeout(timer);
+    }
+    prevUnreadCountRef.current = count;
+  }, [unreadNotifications.length, showNotifications]);
+
+  // Consolidate notification sources into deterministic, stable IDs
+  useEffect(() => {
+    const newNotifs = [];
+    const uId = getActiveUserId();
+
+    // 1. Trading & Profit Bonus Notifications (strictly ONE notification per bonus event)
+    const bonusActiveAmt = parseCurrency(dashStats.bonusNotification?.amount);
+    const bonusActiveTime = dashStats.bonusNotification?.creditedAt
+      ? new Date(dashStats.bonusNotification.creditedAt).getTime()
+      : null;
+
+    const recentBonusList = Array.isArray(dashStats.recentBonuses) ? dashStats.recentBonuses : [];
+    const seenBonusKeys = new Set();
+
+    // Check if the current bonusNotification already corresponds to a recentBonuses transaction
+    const bonusAlreadyInHistory = Boolean(
+      bonusActiveAmt > 0 && recentBonusList.some(b => {
+        const bAmt = parseCurrency(b.amount);
+        if (Math.abs(bAmt - bonusActiveAmt) > 0.01) return false;
+        if (bonusActiveTime && b.createdAt) {
+          return Math.abs(new Date(b.createdAt).getTime() - bonusActiveTime) < 10 * 60 * 1000;
+        }
+        return true;
+      })
+    );
+
+    if (dashStats.bonusNotification?.amount && dashStats.bonusNotification.amount !== '$0.00' && !bonusAlreadyInHistory) {
+      const bonusNote = resolvedBonusNote;
+      const key = `bonus-${bonusActiveAmt.toFixed(2)}-${bonusNote.toLowerCase()}`;
+      seenBonusKeys.add(key);
+      newNotifs.push({
+        id: `bonus-${dashStats.bonusNotification.amount}-${dashStats.bonusNotification.creditedAt || 'latest'}`,
+        type: 'bonus',
+        title: 'Trading Bonus Credited',
+        message: bonusNote
+          ? `Trading bonus of ${dashStats.bonusNotification.amount} awarded — ${bonusNote}`
+          : `Trading bonus of ${dashStats.bonusNotification.amount} awarded. Put it to work with an investment plan!`,
+        time: dashStats.bonusNotification.creditedAt ? new Date(dashStats.bonusNotification.creditedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recently',
+        actionTab: 'Packages'
+      });
+    }
+
+    recentBonusList.forEach(b => {
+      const bAmt = parseCurrency(b.amount);
+      const bNote = (b.note || (b.description?.includes('—') ? b.description.split('—').slice(1).join('—') : '')).trim();
+      const bDate = b.createdAt ? new Date(b.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recent';
+      const dedupeKey = `bonus-${bAmt.toFixed(2)}-${bNote.toLowerCase()}-${bDate}`;
+      if (seenBonusKeys.has(dedupeKey)) return;
+      seenBonusKeys.add(dedupeKey);
+
+      newNotifs.push({
+        id: `bonus-trx-${b.id}`,
+        type: 'bonus',
+        title: 'Trading Bonus Credited',
+        message: bNote
+          ? `Trading bonus of ${b.amount} awarded — ${bNote}`
+          : `${b.description || 'Bonus reward credited'}: ${b.amount}. Click to invest and compound daily returns!`,
+        time: bDate,
+        actionTab: 'Packages'
+      });
+    });
+
+    // 2. Recent trades (stable IDs without random Date.now())
+    if (dashStats.recentTrades && Array.isArray(dashStats.recentTrades) && dashStats.recentTrades.length > 0) {
+      dashStats.recentTrades.slice(0, 5).forEach((t, i) => {
+        const tradeIdentifier = t.id || t._id || `${t.pair || 'trade'}-${t.amount || ''}-${t.date || t.time || ''}-${i}`;
+        newNotifs.push({
+          id: `trade-${tradeIdentifier}`,
+          type: 'trade',
+          title: `Trade ${t.status || 'Executed'}`,
+          message: `${(t.side || 'BUY').toUpperCase()} ${t.amount || ''} ${t.pair || ''}`,
+          time: t.time || t.date || 'Recent',
+        });
+      });
+    }
+
+    // 3. Deposits (single consolidated notification — never duplicate totalSales & totalDepositedUSD)
+    if (dashStats.totalSales && dashStats.totalSales !== '$0.00') {
+      newNotifs.push({
+        id: `dep-${dashStats.totalSales}`,
+        type: 'deposit',
+        title: 'Deposit Recorded',
+        message: `Total Deposited: ${dashStats.totalSales}`,
+        time: 'Confirmed',
+      });
+    } else if (dashStats.totalDepositedUSD && Number(dashStats.totalDepositedUSD) > 0) {
+      newNotifs.push({
+        id: `dep-usd-${dashStats.totalDepositedUSD}`,
+        type: 'deposit',
+        title: 'Deposit Recorded',
+        message: `Total Deposited: $${Number(dashStats.totalDepositedUSD).toLocaleString()}`,
+        time: 'Confirmed',
+      });
+    }
+
+    // 4. Withdrawals (ID updates if status changes)
+    if (dashStats.withdrawalStatus && dashStats.withdrawalStatus !== 'None') {
+      newNotifs.push({
+        id: `wd-${dashStats.withdrawalStatus}`,
+        type: 'withdrawal',
+        title: 'Withdrawal Update',
+        message: `Status: ${dashStats.withdrawalStatus}`,
+        time: 'Recent',
+      });
+    }
+
+    // 5. Investment packages / active package notification
+    if (Array.isArray(dashStats.packagesChanged) && dashStats.packagesChanged.length > 0) {
+      dashStats.packagesChanged.slice(0, 5).forEach((p, i) => {
+        newNotifs.push({
+          id: `pkg-${p.id || i}-${p.name || ''}-${p.action || ''}`,
+          type: 'investment',
+          title: `Investment ${p.action || 'Updated'}`,
+          message: `${p.name || 'Package'} — ${p.action || 'status updated'}`,
+          time: p.time || 'Recent',
+        });
+      });
+    }
+
+    // 5b. Active investment package notification
+    if (dashStats.activePackage?.name && dashStats.activePackage?.status === 'Active') {
+      newNotifs.push({
+        id: `active-pkg-${dashStats.activePackage.name}-${dashStats.activePackage.amount || ''}`,
+        type: 'investment',
+        title: 'Investment Active',
+        message: `${dashStats.activePackage.name} — Est. profit: ${dashStats.activePackage.profit || 'N/A'}`,
+        time: 'Running',
+      });
+    }
+
+    // 6. Help & Support quick count
+    if (dashStats.supportNewMessages && Number(dashStats.supportNewMessages) > 0) {
+      newNotifs.push({
+        id: `support-${dashStats.supportNewMessages}`,
+        type: 'support',
+        title: 'New Support Message',
+        message: `${dashStats.supportNewMessages} unread message${Number(dashStats.supportNewMessages) > 1 ? 's' : ''}`,
+        time: 'Support',
+      });
+    }
+
+    // 7. Settings changes
+    if (dashStats.settingsUpdatedAt) {
+      newNotifs.push({
+        id: `settings-${dashStats.settingsUpdatedAt}`,
+        type: 'settings',
+        title: 'Settings Updated',
+        message: `Security settings updated at ${dashStats.settingsUpdatedAt}`,
+        time: 'Security',
+      });
+    }
+
+    // 8. Session login notice (shown once per login session)
+    try {
+      const loginFlag = sessionStorage.getItem('loginNotifShown');
+      const secureMessage = sessionStorage.getItem('securityAlert');
+      const userName = dashStats.fullName || (JSON.parse(sessionStorage.getItem('user') || '{}').fullName) || 'User';
+      if (!loginFlag) {
+        newNotifs.unshift({
+          id: `login-session-${uId}`,
+          type: 'login',
+          title: 'Login Successful',
+          message: `Signed in as ${userName}`,
+          time: 'Session active',
+        });
+        sessionStorage.setItem('loginNotifShown', '1');
+      }
+      if (secureMessage) {
+        const parsedAlert = JSON.parse(secureMessage);
+        newNotifs.unshift({
+          id: `security-alert-${parsedAlert.title || 'notice'}`,
+          type: 'settings',
+          title: parsedAlert.title || 'Security notice',
+          message: parsedAlert.message || 'If this was not you, change your password immediately.',
+          time: 'Just now',
+        });
+        sessionStorage.removeItem('securityAlert');
+      }
+    } catch (e) {}
+
+    // Deduplicate strictly by both id AND semantic signature (type + title + message)
+    const seenIds = new Set();
+    const seenSignatures = new Set();
+    const deduped = [];
+    for (const n of newNotifs) {
+      const signature = `${(n.type || '').toLowerCase()}|${(n.title || '').trim().toLowerCase()}|${(n.message || '').trim().toLowerCase()}`;
+      if (!seenIds.has(n.id) && !seenSignatures.has(signature)) {
+        seenIds.add(n.id);
+        seenSignatures.add(signature);
+        deduped.push(n);
+      }
+    }
+
+    setNotifications(deduped);
+  }, [dashStats, getActiveUserId, resolvedBonusNote]);
+
+  // Notifications dropdown scrolling helpers
+  const checkNotifScroll = useCallback(() => {
+    const el = nDropBodyRef.current;
+    if (!el) return;
+    setNCanScrollUp(el.scrollTop > 8);
+    setNCanScrollDown(el.scrollTop < el.scrollHeight - el.clientHeight - 8);
+  }, []);
+
+  useEffect(() => {
+    if (!showNotifications) return;
+    checkNotifScroll();
+    const el = nDropBodyRef.current;
+    if (el) el.addEventListener('scroll', checkNotifScroll);
+    window.addEventListener('resize', checkNotifScroll);
+    return () => {
+      if (el) el.removeEventListener('scroll', checkNotifScroll);
+      window.removeEventListener('resize', checkNotifScroll);
+    };
+  }, [showNotifications, notifications.length, checkNotifScroll]);
+
+  const scrollNotif = (dir = 1) => {
+    const el = nDropBodyRef.current;
+    if (!el) return;
+    el.scrollBy({ top: dir * 180, behavior: 'smooth' });
+  };
+
+  const renderNotifIcon = (type) => {
+    switch (type) {
+      case 'trade':
+        return <TrendingUp size={15} />;
+      case 'deposit':
+        return <ArrowDownCircle size={15} />;
+      case 'withdrawal':
+        return <ArrowUpCircle size={15} />;
+      case 'bonus':
+        return <Gift size={15} />;
+      case 'investment':
+      case 'packages':
+        return <Package size={15} />;
+      case 'support':
+        return <HelpCircle size={15} />;
+      case 'settings':
+        return <Settings size={15} />;
+      case 'login':
+        return <Shield size={15} />;
+      default:
+        return <Bell size={15} />;
+    }
+  };
 
   const [tradeForm, setTradeForm] = useState({
     pair: 'BTC/USD',
@@ -124,16 +897,20 @@ const Dashboard = ({ setAuth }) => {
 
   useEffect(() => {
     const fetchLivePrices = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
       try {
-        // Binance API is much more reliable for frontend calls and has high rate limits
-        const res = await fetch(`https://api.binance.com/api/v3/ticker/price`);
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/price`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error('Binance API response error');
         
         const data = await res.json();
         const newPrices = { ...livePrices };
+        let newBtc = btcPrice;
 
-        // We map the symbols we care about from the Binance response
-        // Binance uses symbols like BTCUSDT, ETHUSDT
         const relevantSymbols = [
           'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 
           'DOGEUSDT', 'MATICUSDT', 'DOTUSDT', 'TRXUSDT', 'LTCUSDT', 'AVAXUSDT',
@@ -147,12 +924,20 @@ const Dashboard = ({ setAuth }) => {
             const price = parseFloat(item.price);
             newPrices[`${asset}/USD`] = price;
             newPrices[`${asset}/USDT`] = price;
-            if (asset === 'BTC') setBtcPrice(price);
+            if (asset === 'BTC') {
+              newBtc = price;
+              setBtcPrice(price);
+            }
           }
         });
 
         setLivePrices(newPrices);
+        try {
+          localStorage.setItem('lastLivePrices', JSON.stringify(newPrices));
+          localStorage.setItem('lastBtcPrice', String(newBtc));
+        } catch (e) {}
       } catch (err) {
+        clearTimeout(timeoutId);
         // Silent fallback to simulation to avoid console spamming
         simulatePrices();
       }
@@ -232,6 +1017,15 @@ const Dashboard = ({ setAuth }) => {
   }, [livePrices, btcPrice]);
 
   const livePortfolioBalance = calculateLiveBalance();
+
+  // Real-time today's portfolio change: compare live portfolio value vs total deposited
+  const totalDeposited = dashStats.totalDepositedUSD > 0 ? dashStats.totalDepositedUSD : null;
+  const currentPortfolioValue = calculateTotalPortfolioValue();
+  const todayChangePercent = totalDeposited && totalDeposited > 0
+    ? ((currentPortfolioValue - totalDeposited) / totalDeposited) * 100
+    : null;
+  const todayChangeIsPositive = todayChangePercent === null ? true : todayChangePercent >= 0;
+
   const portfolioGrowth = dashStats.totalDepositedUSD > 0
     ? (parseCurrency(dashStats.profits) / dashStats.totalDepositedUSD) * 100
     : 0;
@@ -267,13 +1061,7 @@ const Dashboard = ({ setAuth }) => {
     }
   });
 
-  const realizedProfitOverride = parseCurrency(dashStats.profits);
-  if ((dashStats.recentTrades || []).length === 0 && realizedProfitOverride !== 0) {
-    if (realizedProfitOverride >= 0) grossClosedProfits = realizedProfitOverride;
-    else grossClosedLosses = Math.abs(realizedProfitOverride);
-  }
-
-  const totalDisplayProfit = grossClosedProfits + grossOpenProfits;
+  const totalDisplayProfit = parseCurrency(dashStats.profits);
   const totalDisplayLosses = grossClosedLosses + grossOpenLosses;
 
   const filteredAssets = TRADE_ASSETS.filter(a => 
@@ -281,19 +1069,59 @@ const Dashboard = ({ setAuth }) => {
   );
 
   const fetchData = useCallback(() => {
-    const loggedInUserString = sessionStorage.getItem('user');
+    const loggedInUserString = sessionStorage.getItem('user') || localStorage.getItem('user');
     if (!loggedInUserString) return;
     const loggedInUser = JSON.parse(loggedInUserString);
-    if (!loggedInUser.id) return;
-    const token = sessionStorage.getItem('token');
+    const userId = loggedInUser.id || loggedInUser._id;
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
 
-    fetch(`${API_BASE_URL}/api/dashboard-stats?userId=${loggedInUser.id}&t=${new Date().getTime()}`, {
+    const url = userId
+      ? `${API_BASE_URL}/api/dashboard-stats?userId=${userId}&t=${new Date().getTime()}`
+      : `${API_BASE_URL}/api/dashboard-stats?t=${new Date().getTime()}`;
+
+    fetch(url, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(data => {
-        setDashStats(prev => ({ ...prev, ...data }));
-        sessionStorage.setItem(`dashStats_${loggedInUser.id}`, JSON.stringify(data));
+        const resolvedVerified = data.isVerified !== undefined ? Boolean(data.isVerified) : Boolean(loggedInUser.isVerified);
+        const mergedData = { ...data, isVerified: resolvedVerified };
+        setDashStats(prev => ({ ...prev, ...mergedData }));
+        if (userId) {
+          try {
+            sessionStorage.setItem(`dashStats_${userId}`, JSON.stringify(mergedData));
+            localStorage.setItem(`dashStats_${userId}`, JSON.stringify(mergedData));
+          } catch (e) {}
+        }
+
+        // Seamlessly update global deposit gateways cache across tabs and reloads
+        try {
+          const rawExisting = localStorage.getItem('cachedGlobalGateways');
+          const existing = rawExisting ? JSON.parse(rawExisting) : {};
+          const gatewayUpdates = {};
+          if (mergedData.btcAddress || mergedData.cryptoAddress) {
+            gatewayUpdates.btcAddress = mergedData.btcAddress || mergedData.cryptoAddress;
+            gatewayUpdates.cryptoAddress = mergedData.cryptoAddress || mergedData.btcAddress;
+          }
+          if (mergedData.ethAddress) gatewayUpdates.ethAddress = mergedData.ethAddress;
+          if (mergedData.trcAddress) gatewayUpdates.trcAddress = mergedData.trcAddress;
+          if (mergedData.usdtErc20Address) gatewayUpdates.usdtErc20Address = mergedData.usdtErc20Address;
+          if (mergedData.solAddress) gatewayUpdates.solAddress = mergedData.solAddress;
+          if (mergedData.bnbAddress) gatewayUpdates.bnbAddress = mergedData.bnbAddress;
+          if (mergedData.dogeAddress) gatewayUpdates.dogeAddress = mergedData.dogeAddress;
+          if (mergedData.ltcAddress) gatewayUpdates.ltcAddress = mergedData.ltcAddress;
+          if (mergedData.xrpAddress) gatewayUpdates.xrpAddress = mergedData.xrpAddress;
+          if (Object.keys(gatewayUpdates).length > 0) {
+            localStorage.setItem('cachedGlobalGateways', JSON.stringify({ ...existing, ...gatewayUpdates }));
+          }
+        } catch (gwErr) {}
+
+        if (data.isVerified !== undefined && Boolean(data.isVerified) !== Boolean(loggedInUser.isVerified)) {
+          const updatedUser = { ...loggedInUser, isVerified: Boolean(data.isVerified) };
+          sessionStorage.setItem('user', JSON.stringify(updatedUser));
+          localStorage.setItem('user', JSON.stringify(updatedUser));
+          setUser(updatedUser);
+        }
       })
       .catch(err => console.error('❌ Sync failed', err));
   }, []);
@@ -398,6 +1226,12 @@ const Dashboard = ({ setAuth }) => {
 
 
   useEffect(() => {
+      const shouldOpenSettings = sessionStorage.getItem('openSettingsAfterLogin');
+      if (shouldOpenSettings === '1') {
+        setActiveTab('Setting');
+        sessionStorage.removeItem('openSettingsAfterLogin');
+      }
+
       const loggedInUserString = sessionStorage.getItem('user');
       if (!loggedInUserString) {
         navigate('/login', { replace: true });
@@ -425,10 +1259,6 @@ const Dashboard = ({ setAuth }) => {
   const greeting = getTimeGreeting(userTimezone);
   const firstName = (dashStats.fullName || user?.name || 'Operator').split(' ')[0];
 
-  const toggleTheme = () => {
-    setTheme(isDark ? 'light' : 'dark');
-  };
-
   const handleLogout = () => {
     try {
       const loggedInUserString = sessionStorage.getItem('user');
@@ -448,6 +1278,30 @@ const Dashboard = ({ setAuth }) => {
       return (
         <div className="new-content">
           <h2 className="new-page-title">Dashboard</h2>
+
+          {/* UNVERIFIED ACCOUNT ALERT BANNER */}
+          {!isAccountVerified && (
+            <div className="unverified-account-banner">
+              <div className="unverified-banner-left">
+                <div className="unverified-banner-icon">
+                  <ShieldAlert size={22} />
+                </div>
+                <div className="unverified-banner-text">
+                  <h4 className="unverified-banner-title">Account Verification Required</h4>
+                  <p className="unverified-banner-desc">
+                    Verify your account from the settings to unlock deposits, withdrawals, and live trading capabilities.
+                  </p>
+                </div>
+              </div>
+              <button 
+                className="unverified-banner-btn"
+                onClick={() => setActiveTab('Setting')}
+              >
+                Verify in Settings →
+              </button>
+            </div>
+          )}
+
 
           {/* TOP KPI CARDS & SUMMARY */}
           <div className="dashboard-summary-wrapper">
@@ -485,8 +1339,13 @@ const Dashboard = ({ setAuth }) => {
                     </>
                   )}
                 </div>
-                <div className="balance-trend-indicator positive">
-                  <TrendingUp size={12} /> +2.4% <span className="trend-label">Today</span>
+                <div className={`balance-trend-indicator ${todayChangeIsPositive ? 'positive' : 'negative'}`}>
+                  {todayChangeIsPositive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                  {todayChangePercent !== null
+                    ? `${todayChangeIsPositive ? '+' : ''}${todayChangePercent.toFixed(2)}%`
+                    : <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>—</span>
+                  }
+                  {!totalDeposited && <span className="trend-label">No Deposits</span>}
                 </div>
               </div>
 
@@ -520,16 +1379,11 @@ const Dashboard = ({ setAuth }) => {
                 <div className="new-stat-icon"><BarChart3 size={24} /></div>
                 <div className="new-stat-details">
                   <span className="new-stat-title">Total Profit</span>
-                  <span className="new-stat-val" style={{ color: totalDisplayProfit > 0 ? '#00b69b' : 'var(--text-main)' }}>
-                    {showBalance ? formatCurrency(totalDisplayProfit) : '••••••••'}
+                  <span className="new-stat-val" style={{ color: parseCurrency(dashStats.profits) > 0 ? '#00b69b' : 'var(--text-main)' }}>
+                    {showBalance ? (dashStats.profits || '$0.00') : '••••••••'}
                   </span>
                   <span className="new-stat-desc">
-                    <span>Closed: {showBalance ? formatCurrency(grossClosedProfits) : '••••••••'}</span>
-                    {grossOpenProfits > 0 && (
-                      <span style={{ color: '#00b69b', fontWeight: 600 }}>
-                        Open: +{showBalance ? formatCurrency(grossOpenProfits) : '••••••••'}
-                      </span>
-                    )}
+                    <span>{parseCurrency(dashStats.profits) > 0 ? 'Profit credited' : 'No profit credited yet'}</span>
                   </span>
                 </div>
               </div>
@@ -686,7 +1540,7 @@ const Dashboard = ({ setAuth }) => {
                       <option>1 Hour</option>
                       <option>1 Day</option>
                     </select>
-                  </div>
+                  </div> 
                 </div>
 
                 <div className="trade-input-row compact">
@@ -725,130 +1579,17 @@ const Dashboard = ({ setAuth }) => {
           </div>
 
           {/* RECENT TRADES TABBED VIEW */}
-          <div className="new-table-card trade-tabs-card">
-            <div className="new-table-header">
-              <div className="trade-tabs">
-                <button 
-                  className={`trade-tab-btn ${activeTradeTab === 'Open' ? 'active' : ''}`}
-                  onClick={() => setActiveTradeTab('Open')}
-                >
-                  Open Trades
-                </button>
-                <button 
-                  className={`trade-tab-btn ${activeTradeTab === 'Closed' ? 'active' : ''}`}
-                  onClick={() => setActiveTradeTab('Closed')}
-                >
-                  Closed Trades
-                </button>
-              </div>
-              <button className="new-add-btn">View All</button>
-            </div>
-            
-            <div style={{ overflowX: 'auto' }}>
-              {activeTradeTab === 'Open' ? (
-                <table className="new-data-table">
-                  <thead>
-                    <tr>
-                      <th>Pair</th>
-                      <th>Side</th>
-                      <th>Amount</th>
-                      <th>Entry Price</th>
-                      <th>Current</th>
-                      <th>P/L</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(dashStats.recentTrades || []).filter(t => t.status !== 'Closed').map((trx, i) => (
-                      <tr 
-                        key={i} 
-                        onClick={() => {
-                          setSearchQuery(trx.pair);
-                          handleTradeChange('pair', trx.pair);
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <td><strong>{trx.pair}</strong></td>
-                        <td style={{ color: trx.side === 'BUY' ? '#00b69b' : '#f93c65', fontWeight: 600 }}>{trx.side}</td>
-                        <td>{trx.amount}</td>
-                        <td>{parseFloat(trx.entryPrice || 0).toLocaleString()}</td>
-                        <td>{ (livePrices[trx.pair] || btcPrice).toLocaleString() }</td>
-                        <td style={{ 
-                          color: calculatePnLResult(trx).isPositive ? '#00b69b' : '#f93c65',
-                          fontWeight: 700 
-                        }}>
-                          <div className="live-pl-pulse" key={livePrices[trx.pair]}>
-                            {calculatePnLResult(trx).value}
-                          </div>
-                        </td>
-                        <td>
-                          <button 
-                            className="stop-trade-btn" 
-                            onClick={(e) => { e.stopPropagation(); handleCloseTrade(trx.id); }}
-                          >
-                            Stop
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {(dashStats.recentTrades || []).filter(t => t.status !== 'Closed').length === 0 && (
-                      <tr>
-                        <td colSpan="7" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>No open trades</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              ) : (
-                <table className="new-data-table">
-                  <thead>
-                    <tr>
-                      <th>Pair</th>
-                      <th>Side</th>
-                      <th>Amount</th>
-                      <th>Entry Price</th>
-                      <th>P/L</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(dashStats.recentTrades || []).filter(t => t.status === 'Closed').map((trx, i) => (
-                      <tr 
-                        key={i} 
-                        onClick={() => {
-                          setSearchQuery(trx.pair);
-                          handleTradeChange('pair', trx.pair);
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <td><strong>{trx.pair}</strong></td>
-                        <td style={{ color: trx.side === 'BUY' ? '#00b69b' : '#f93c65', fontWeight: 600 }}>{trx.side}</td>
-                        <td>{trx.amount}</td>
-                        <td>{parseFloat(trx.entryPrice || 0).toLocaleString()}</td>
-                        <td style={{ 
-                          color: calculatePnLResult(trx).isPositive ? '#00b69b' : '#f93c65',
-                          fontWeight: 700 
-                        }}>
-                          {calculatePnLResult(trx).value}
-                        </td>
-                        <td>
-                          <span style={{
-                            background: '#f1f5f9',
-                            color: '#64748b',
-                            padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600
-                          }}>Closed</span>
-                        </td>
-                      </tr>
-                    ))}
-                    {(dashStats.recentTrades || []).filter(t => t.status === 'Closed').length === 0 && (
-                      <tr>
-                        <td colSpan="6" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>No closed trades</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
+          <TradesHistoryTable
+            activeTradeTab={activeTradeTab}
+            setActiveTradeTab={setActiveTradeTab}
+            dashStats={dashStats}
+            livePrices={livePrices}
+            btcPrice={btcPrice}
+            calculatePnLResult={calculatePnLResult}
+            setSearchQuery={setSearchQuery}
+            handleTradeChange={handleTradeChange}
+            handleCloseTrade={handleCloseTrade}
+          />
 
           {/* CONVERT MODAL */}
           {showConvertModal && (
@@ -932,7 +1673,7 @@ const Dashboard = ({ setAuth }) => {
                       const targetAmountValue = (amountNum / (convertForm.to === 'BTC' ? btcPrice : livePrices[`${convertForm.to}/USD`] || 3000)).toFixed(8);
 
                       try {
-                        const res = await fetch('http://localhost:5000/api/user/convert', {
+                        const res = await fetch(`${API_BASE_URL}/api/user/convert`, {
                           method: 'POST',
                           headers: { 
                             'Content-Type': 'application/json',
@@ -978,11 +1719,17 @@ const Dashboard = ({ setAuth }) => {
     // MAP USER'S EXISTING TABS SO THEY STILL WORK
     return (
       <div className="user-legacy-content">
-        {activeTab === 'Finance' && <Transactions stats={dashStats} />}
-        {activeTab === 'Deposit' && <Deposit stats={{ ...dashStats, refresh: fetchData }} />}
-        {activeTab === 'Withdrawal' && <Withdrawal stats={{ ...dashStats, liveEthPrice: livePrices['ETH/USD'] }} />}
+        {(activeTab === 'Finance' || activeTab === 'Transactions') && <Transactions
+          onNavigate={setActiveTab}
+          bonusNotification={dashStats.bonusNotification}
+          onDismissBonus={handleDismissBonus}
+        />}
+
+        {activeTab === 'Deposit' && <Deposit stats={{ ...dashStats, refresh: fetchData }} isVerified={isAccountVerified} setActiveTab={setActiveTab} />}
+        {activeTab === 'Withdrawal' && <Withdrawal stats={{ ...dashStats, liveEthPrice: livePrices['ETH/USD'] }} isVerified={isAccountVerified} setActiveTab={setActiveTab} />}
+        {activeTab === 'P2PWithdrawal' && <P2PWithdrawal stats={dashStats} setActiveTab={setActiveTab} />}
         {activeTab === 'Help & Support' && <Service />}
-        {activeTab === 'Setting' && <SettingsSection />}
+        {activeTab === 'Setting' && <SettingsSection onVerified={() => fetchData()} />}
 
 
         {activeTab === 'Bots' && <TradingBots stats={dashStats} fetchData={fetchData} />}
@@ -990,6 +1737,7 @@ const Dashboard = ({ setAuth }) => {
           <Packages 
             user={user} 
             stats={dashStats} 
+            setDashStats={setDashStats}
             setActiveTab={setActiveTab} 
             fetchData={fetchData} 
           />
@@ -1010,7 +1758,108 @@ const Dashboard = ({ setAuth }) => {
     );
   };
 
+  const isMaintenanceLocked = Boolean(dashStats?.isMaintenanceMode) && user?.role !== 'admin' && !sessionStorage.getItem('adminPortalAccess') && !sessionStorage.getItem('adminToken');
+
+  const handleCheckMaintenance = async () => {
+    setCheckingMaintenance(true);
+    setMaintenanceNoticeFeedback(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/system-status?t=${Date.now()}`);
+      const data = await res.json();
+      if (data && !data.isMaintenanceMode) {
+        setDashStats(prev => ({ ...prev, isMaintenanceMode: false }));
+        fetchData();
+        setMaintenanceNoticeFeedback({ type: 'success', text: 'Maintenance concluded! Restoring your trading session...' });
+      } else {
+        setMaintenanceNoticeFeedback({ type: 'info', text: 'System maintenance is still active. Please standby while our engineers complete updates.' });
+      }
+    } catch {
+      fetchData();
+    } finally {
+      setTimeout(() => setCheckingMaintenance(false), 700);
+    }
+  };
+
+  if (isMaintenanceLocked) {
+    return (
+      <div className="maintenance-lockout-backdrop">
+        <div className="maintenance-lockout-glow"></div>
+        <div className="maintenance-lockout-card">
+          <div className="maintenance-lockout-brand">
+            <img src={logo} alt="BEX Broker" className="m-brand-logo" />
+          </div>
+
+          <div className="maintenance-pulse-badge">
+            <span className="m-live-ping"></span>
+            <span>PLATFORM MAINTENANCE ACTIVE</span>
+          </div>
+
+          <div className="maintenance-visual-core">
+            <div className="m-shield-ring">
+              <ShieldAlert size={50} className="m-shield-icon" />
+            </div>
+          </div>
+
+          <h1 className="maintenance-lockout-title">
+            {dashStats?.maintenanceTitle || 'System Maintenance Underway'}
+          </h1>
+
+          <p className="maintenance-lockout-message">
+            {dashStats?.maintenanceMessage || 'Platform access is temporarily locked for scheduled security enhancements and core engine upgrades. Your funds, wallet balances, and open trades remain 100% secure. Please check back shortly.'}
+          </p>
+
+          <div className="maintenance-guarantee-grid">
+            <div className="m-guarantee-item">
+              <Shield size={18} className="m-g-icon" />
+              <div className="m-g-text">
+                <span className="m-g-title">Asset Holdings</span>
+                <span className="m-g-desc">100% Cold-Storage Secure</span>
+              </div>
+            </div>
+            <div className="m-guarantee-item">
+              <Zap size={18} className="m-g-icon" />
+              <div className="m-g-text">
+                <span className="m-g-title">Engine Upgrade</span>
+                <span className="m-g-desc">Core Telemetry Synchronizing</span>
+              </div>
+            </div>
+            <div className="m-guarantee-item">
+              <Cpu size={18} className="m-g-icon" />
+              <div className="m-g-text">
+                <span className="m-g-title">Trader Accounts</span>
+                <span className="m-g-desc">Ledgers Intact & Protected</span>
+              </div>
+            </div>
+          </div>
+
+          {maintenanceNoticeFeedback && (
+            <div className={`maintenance-feedback-pill ${maintenanceNoticeFeedback.type}`}>
+              {maintenanceNoticeFeedback.text}
+            </div>
+          )}
+
+          <div className="maintenance-lockout-actions">
+            <button 
+              className="m-btn-refresh-status" 
+              onClick={handleCheckMaintenance}
+              disabled={checkingMaintenance}
+            >
+              <RefreshCw size={16} className={checkingMaintenance ? 'spin' : ''} />
+              {checkingMaintenance ? 'Validating Live Status...' : 'Check Maintenance Status'}
+            </button>
+            <button className="m-btn-logout-session" onClick={handleLogout}>
+              <LogOut size={16} /> Logout Session
+            </button>
+          </div>
+
+
+        </div>
+      </div>
+    );
+  }
+
   return (
+    <>
     <div className={`new-dash-container ${isSidebarOpen ? 'sidebar-open' : ''}`}>
       <div className="new-dash-wrapper">
 
@@ -1024,17 +1873,19 @@ const Dashboard = ({ setAuth }) => {
           <div className="new-sidebar-brand">
             <img src={logo} alt="BEX Broker" className="sidebar-logo" />
           </div>
+
+          {/* Scrollable nav area */}
           <nav className="new-nav">
             <div className={`new-nav-item ${activeTab === 'Dashboard' ? 'active' : ''}`} onClick={() => { setActiveTab('Dashboard'); setIsSidebarOpen(false); }}>
               <LayoutDashboard size={18} /> Trade Dashboard
             </div>
-            
+
             <div className={`new-nav-item ${activeTab === 'Market' ? 'active' : ''}`} onClick={() => { setActiveTab('Market'); setIsSidebarOpen(false); }}>
               <BarChart3 size={18} /> Market
             </div>
 
             <div className={`new-nav-item ${activeTab === 'Deposit' ? 'active' : ''}`} onClick={() => { setActiveTab('Deposit'); setIsSidebarOpen(false); }}>
-              <ArrowDownCircle size={18} /> Deposit Funds
+              <ArrowDownCircle size={18} /> Deposit
             </div>
 
             <div className={`new-nav-item ${activeTab === 'Withdrawal' ? 'active' : ''}`} onClick={() => { setActiveTab('Withdrawal'); setIsSidebarOpen(false); }}>
@@ -1057,12 +1908,6 @@ const Dashboard = ({ setAuth }) => {
               <Users size={18} /> Affiliates & Referrals
             </div>
 
-
-
-
-
-
-
             <hr style={{ borderColor: 'rgba(255,255,255,0.1)', margin: '15px 0' }} />
 
             <div className={`new-nav-item ${activeTab === 'Help & Support' ? 'active' : ''}`} onClick={() => { setActiveTab('Help & Support'); setIsSidebarOpen(false); }}>
@@ -1071,13 +1916,19 @@ const Dashboard = ({ setAuth }) => {
 
             <div className={`new-nav-item ${activeTab === 'Setting' ? 'active' : ''}`} onClick={() => { setActiveTab('Setting'); setIsSidebarOpen(false); }}>
               <Settings size={18} /> Setting
+              {!isAccountVerified && (
+                <span className="unverified-nav-badge" title="Verification required">Action Required</span>
+              )}
             </div>
-
-            <div className="new-nav-item logout-nav-item" onClick={handleLogout} style={{ color: '#ff708a' }}>
-              <LogOut size={18} /> Logout Session
-            </div>
-
           </nav>
+
+          {/* Pinned Logout Button — always visible at the bottom of sidebar */}
+          <div className="sidebar-logout-section">
+            <button className="sidebar-logout-btn" onClick={handleLogout}>
+              <LogOut size={18} />
+              <span>Logout Session</span>
+            </button>
+          </div>
 
         </aside>
 
@@ -1094,9 +1945,24 @@ const Dashboard = ({ setAuth }) => {
                 {greeting.label}, <span className="greeting-name">{firstName}</span>
               </span>
             </div>
-            <button className="mobile-menu-toggle" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-              {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+            <div className="mobile-header-actions">
+              <button 
+                className="mobile-header-logout-btn" 
+                onClick={handleLogout} 
+                aria-label="Logout Session" 
+                title="Logout Session"
+              >
+                <LogOut size={16} />
+                <span>Logout</span>
+              </button>
+              <button 
+                className="mobile-menu-toggle" 
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+                aria-label="Toggle navigation menu"
+              >
+                {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
+            </div>
           </div>
 
           <header className="premium-header">
@@ -1160,10 +2026,159 @@ const Dashboard = ({ setAuth }) => {
                 <button className="glass-icon-btn" onClick={toggleTheme}>
                   {isDark ? <Sun size={18} /> : <Moon size={18} />}
                 </button>
-                <div className="glass-icon-btn notification-wrapper">
+                <div 
+                  ref={notifWrapperRef}
+                  id="dashboard-notification-bell"
+                  className={`glass-icon-btn notification-wrapper ${hasUnread ? 'has-notifs' : ''} ${isBellRinging ? 'shake' : ''}`} 
+                  onClick={handleToggleNotifications}
+                  aria-live="polite"
+                  aria-label={hasUnread ? `${unreadNotifications.length} unread notifications` : 'Notifications'}
+                  title="Notifications"
+                >
                   <Bell size={18} />
-                  <span className="n-badge"></span>
+                  {hasUnread && <span className="n-badge" aria-label="Unread notifications"></span>}
                 </div>
+
+                {showNotifications && createPortal(
+                  <>
+                    <div 
+                      className="n-backdrop" 
+                      onClick={(e) => { e.stopPropagation(); setShowNotifications(false); }}
+                      aria-hidden="true"
+                    />
+
+                    <div
+                      className="notifications-dropdown"
+                      role="dialog"
+                      aria-label="Notifications"
+                      style={{
+                        top: `${bellCoords.top}px`,
+                        right: `${bellCoords.right}px`,
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="n-drop-header">
+                        <div className="n-header-title-group">
+                          <h4>Notifications</h4>
+                          <span className={`n-count-pill ${hasUnread ? 'has-unread' : ''}`}>
+                            {unreadNotifications.length > 0 
+                              ? `${unreadNotifications.length} new` 
+                              : 'All read'}
+                          </span>
+                        </div>
+                        <div className="n-header-actions">
+                          {notifications.filter(n => !deletedNotifIds.has(n.id)).length > 0 && (
+                            <>
+                              <button 
+                                className="n-mark-read-btn"
+                                onClick={(e) => { e.stopPropagation(); markAllNotificationsRead(); }}
+                                title="Mark all as read"
+                              >
+                                <CheckCheck size={14} />
+                                <span>Mark read</span>
+                              </button>
+                              <button 
+                                className="n-mark-read-btn n-clear-all-btn"
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  const uId = getActiveUserId();
+                                  const allIds = notifications.map(n => n.id);
+                                  setDeletedNotifIds(prev => {
+                                    const updated = new Set([...prev, ...allIds]);
+                                    try { localStorage.setItem(`deletedNotifIds_${uId}`, JSON.stringify(Array.from(updated))); } catch {}
+                                    return updated;
+                                  });
+                                }}
+                                title="Clear all notifications"
+                              >
+                                <Trash2 size={14} />
+                                <span>Clear all</span>
+                              </button>
+                            </>
+                          )}
+                          <button 
+                            className="n-close-btn"
+                            onClick={(e) => { e.stopPropagation(); setShowNotifications(false); }}
+                            aria-label="Close notifications"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      </div>
+
+                      {nCanScrollUp && (
+                        <button
+                          className="n-scroll-btn n-scroll-up"
+                          onClick={(e) => { e.stopPropagation(); scrollNotif(-1); }}
+                          aria-label="Scroll notifications up"
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                      )}
+
+                      <div className="n-drop-body" ref={nDropBodyRef}>
+                        {notifications.filter(n => !deletedNotifIds.has(n.id)).length === 0 ? (
+                          <div className="n-empty">
+                            <div className="n-empty-icon">
+                              <BellOff size={28} />
+                            </div>
+                            <h5>No activity yet</h5>
+                            <p>You're all caught up! Account and trade updates will appear here.</p>
+                          </div>
+                        ) : (
+                          notifications.filter(n => !deletedNotifIds.has(n.id)).map(n => {
+                            const isUnread = !readNotifIds.has(n.id);
+                            return (
+                              <div 
+                                key={n.id} 
+                                className={`n-item ${isUnread ? 'is-unread' : 'is-read'}`}
+                                onClick={() => {
+                                  markSingleNotificationRead(n.id);
+                                  if (n.actionTab) {
+                                    setActiveTab(n.actionTab);
+                                    setShowNotifications(false);
+                                  }
+                                }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <div className={`n-item-icon type-${n.type || 'default'}`}>
+                                  {renderNotifIcon(n.type)}
+                                </div>
+                                <div className="n-item-content">
+                                  <div className="n-item-top">
+                                    <h5>{n.title}</h5>
+                                    {isUnread && <span className="n-unread-dot" title="Unread"></span>}
+                                  </div>
+                                  <p>{n.message}</p>
+                                  <span className="n-time">{n.time}</span>
+                                </div>
+                                <button
+                                  className="n-item-delete-btn"
+                                  onClick={(e) => deleteNotification(n.id, e)}
+                                  title="Delete notification"
+                                  aria-label="Delete notification"
+                                >
+                                  <X size={13} />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {nCanScrollDown && (
+                        <button
+                          className="n-scroll-btn n-scroll-down"
+                          onClick={(e) => { e.stopPropagation(); scrollNotif(1); }}
+                          aria-label="Scroll notifications down"
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </>,
+                  document.body
+                )}
               </div>
 
               <div className="user-profile-v2">
@@ -1176,6 +2191,16 @@ const Dashboard = ({ setAuth }) => {
                   <span className="u-role">{isAdmin ? 'Member' : (dashStats.role || 'Member')}</span>
                 </div>
               </div>
+
+              <button 
+                className="desktop-header-logout-btn" 
+                onClick={handleLogout}
+                title="Logout Session"
+                aria-label="Logout Session"
+              >
+                <LogOut size={16} />
+                <span>Logout</span>
+              </button>
             </div>
           </header>
 
@@ -1185,6 +2210,91 @@ const Dashboard = ({ setAuth }) => {
         </main>
       </div>
     </div>
+
+      {/* ══ GLOBAL BONUS CONGRATULATION POPUP (Portal — shows on any tab) ══ */}
+      {showGlobalBonusPopup && createPortal(
+        <div className="bonus-popup-overlay" role="dialog" aria-modal="true" aria-labelledby="global-bonus-title">
+          <div className="bonus-popup-card">
+            <div className="bonus-popup-glow" aria-hidden="true" />
+
+            {/* Timer + Close */}
+            <div className="bonus-popup-top-bar">
+              <div className="bonus-popup-timer">
+                <svg className="bonus-timer-ring" viewBox="0 0 36 36" aria-hidden="true">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
+                  <circle
+                    cx="18" cy="18" r="15" fill="none"
+                    stroke="#00e5c3"
+                    strokeWidth="2.5"
+                    strokeDasharray={`${(bonusCountdown / BONUS_POPUP_DURATION) * 94.25} 94.25`}
+                    strokeLinecap="round"
+                    transform="rotate(-90 18 18)"
+                    style={{ transition: 'stroke-dasharray 0.9s linear' }}
+                  />
+                </svg>
+                <span className="bonus-timer-count">{bonusCountdown}</span>
+              </div>
+              <button
+                className="bonus-popup-close"
+                onClick={handleCloseBonusPopup}
+                aria-label="Close bonus notification"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Icon + Badge */}
+            <div className="bonus-popup-icon-wrap">
+              <div className="bonus-popup-icon-ring">
+                <Gift size={28} className="bonus-popup-gift-icon" />
+              </div>
+              <span className="bonus-popup-badge">
+                <Sparkles size={11} /> Profit Credited
+              </span>
+            </div>
+
+            {/* Content */}
+            <div className="bonus-popup-body">
+              <h3 className="bonus-popup-title" id="global-bonus-title">
+                🎉 Congratulations!
+              </h3>
+              <p className="bonus-popup-amount">
+                {dashStats.bonusNotification?.amount || '$0.00'}
+              </p>
+              {resolvedBonusNote && (
+                <div className="bonus-popup-note">
+                  <span className="bonus-popup-note-label">Reason for Bonus</span>
+                  <p className="bonus-popup-note-text">{resolvedBonusNote}</p>
+                </div>
+              )}
+              <p className="bonus-popup-desc">
+                Your account has been credited with a bonus profit. Deposit and invest now to enjoy even more bonuses and an enhanced trading experience!
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="bonus-popup-actions">
+              <button
+                className="bonus-popup-btn-deposit"
+                onClick={() => { handleCloseBonusPopup(); setActiveTab('Deposit'); }}
+              >
+                <Wallet size={15} />
+                <span>Deposit Now</span>
+                <ArrowRight size={14} />
+              </button>
+              <button
+                className="bonus-popup-btn-invest"
+                onClick={() => { handleCloseBonusPopup(); setActiveTab('Packages'); }}
+              >
+                <Package size={15} />
+                <span>Invest &amp; Earn</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 };
 

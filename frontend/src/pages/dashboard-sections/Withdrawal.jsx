@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import './Withdrawal.css';
 import API_BASE_URL from '../../config';
+import LogoLoader from '../../components/LogoLoader';
 import {
     ArrowUpRight, ShieldCheck, Info,
     Bitcoin, Building2, ChevronRight, AlertTriangle,
-    Copy, CheckCircle, Zap, Wallet, RefreshCw
+    Copy, CheckCircle, Zap, Wallet, RefreshCw, Users, ChevronDown
 } from 'lucide-react';
 
 const CRYPTO_OPTIONS = [
@@ -14,8 +15,9 @@ const CRYPTO_OPTIONS = [
     { id: 'BNB', label: 'BNB', symbol: 'BNB', network: 'BEP-20', icon: 'B', color: '#f3ba2f' },
 ];
 
-const Withdrawal = ({ stats }) => {
+const Withdrawal = ({ stats, setActiveTab, isVerified = true }) => {
     const [method, setMethod] = useState('crypto');
+    const [isMethodDropdownOpen, setIsMethodDropdownOpen] = useState(false);
     const [selectedCrypto, setSelectedCrypto] = useState('USDT');
     const [amount, setAmount] = useState('');
     const [address, setAddress] = useState('');
@@ -32,6 +34,15 @@ const Withdrawal = ({ stats }) => {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [refId, setRefId] = useState('');
 
+    const handleMethodSelect = (newMethod) => {
+        if (newMethod === 'p2p' && setActiveTab) {
+            setActiveTab('P2PWithdrawal');
+        } else {
+            setMethod(newMethod);
+            setIsMethodDropdownOpen(false);
+        }
+    };
+
     // Use actual account balance as available balance
     const availableBalance = parseFloat(
         (stats?.accountBalance || '0').toString().replace(/[^0-9.-]+/g, '')
@@ -47,6 +58,7 @@ const Withdrawal = ({ stats }) => {
 
     // Fetch withdrawal history on mount
     useEffect(() => {
+        if (!isVerified) return;
         const fetchHistory = async () => {
             try {
                 setHistoryLoading(true);
@@ -67,7 +79,49 @@ const Withdrawal = ({ stats }) => {
             }
         };
         fetchHistory();
-    }, [submitted]);
+    }, [submitted, isVerified]);
+
+    // Verification wall — unverified users cannot withdraw (placed after hooks to satisfy Rules of Hooks)
+    if (!isVerified) {
+        return (
+            <div style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                minHeight: '60vh', padding: '40px 20px', textAlign: 'center'
+            }}>
+                <div style={{
+                    background: 'linear-gradient(135deg, rgba(239,68,68,0.1), rgba(239,68,68,0.05))',
+                    border: '1px solid rgba(239,68,68,0.3)',
+                    borderRadius: '20px', padding: '48px 40px', maxWidth: '460px', width: '100%'
+                }}>
+                    <div style={{
+                        width: '72px', height: '72px', borderRadius: '50%',
+                        background: 'rgba(239,68,68,0.15)', border: '2px solid rgba(239,68,68,0.4)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        margin: '0 auto 24px', fontSize: '2rem'
+                    }}>🔒</div>
+                    <h2 style={{ color: '#ef4444', fontWeight: 700, fontSize: '1.4rem', marginBottom: '12px' }}>
+                        Email Verification Required
+                    </h2>
+                    <p style={{ color: '#94a3b8', lineHeight: 1.7, marginBottom: '28px', fontSize: '0.95rem' }}>
+                        To protect your funds and comply with our security policy, you must verify your email address before making any withdrawals.
+                    </p>
+                    <button
+                        onClick={() => setActiveTab && setActiveTab('Setting')}
+                        style={{
+                            background: 'linear-gradient(135deg, #2ebd67, #1a9e52)',
+                            color: '#fff', border: 'none', borderRadius: '12px',
+                            padding: '14px 32px', fontWeight: 700, fontSize: '0.95rem',
+                            cursor: 'pointer', width: '100%', transition: 'opacity 0.2s'
+                        }}
+                        onMouseOver={e => e.target.style.opacity = '0.85'}
+                        onMouseOut={e => e.target.style.opacity = '1'}
+                    >
+                        Verify Email in Settings →
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
 
     const handleMaxAmount = () => {
@@ -272,7 +326,7 @@ const Withdrawal = ({ stats }) => {
                 </div>
             </div>
 
-            <div style={styles.mainGrid}>
+            <div style={styles.mainGrid} className="withdrawal-main-grid">
                 {/* ===== LEFT PANEL ===== */}
                 <div style={styles.leftPanel}>
 
@@ -295,23 +349,46 @@ const Withdrawal = ({ stats }) => {
                             <span style={styles.stepBadge}>1</span>
                             Select Withdrawal Method
                         </div>
-                        <div style={styles.methodGrid}>
-                            <div
-                                style={{ ...styles.methodCard, ...(method === 'crypto' ? styles.methodCardActive : {}) }}
-                                onClick={() => setMethod('crypto')}
+                        <div style={{ position: 'relative' }}>
+                            <button 
+                                className="method-dropdown-btn"
+                                onClick={() => setIsMethodDropdownOpen(!isMethodDropdownOpen)}
                             >
-                                <Bitcoin size={24} color={method === 'crypto' ? '#10b981' : '#94a3b8'} />
-                                <div style={styles.methodLabel}>Cryptocurrency</div>
-                                <div style={styles.methodSub}>BTC, ETH, USDT, BNB</div>
-                            </div>
-                            <div
-                                style={{ ...styles.methodCard, ...(method === 'bank' ? styles.methodCardActive : {}) }}
-                                onClick={() => setMethod('bank')}
-                            >
-                                <Building2 size={24} color={method === 'bank' ? '#10b981' : '#94a3b8'} />
-                                <div style={styles.methodLabel}>Bank Transfer</div>
-                                <div style={styles.methodSub}>Wire / Local ACH</div>
-                            </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    {method === 'crypto' && <Bitcoin size={20} color="#10b981" />}
+                                    {method === 'bank' && <Building2 size={20} color="#10b981" />}
+                                    <span style={{ fontWeight: 600 }}>
+                                        {method === 'crypto' ? 'Cryptocurrency' : 'Bank Transfer'}
+                                    </span>
+                                </div>
+                                <ChevronDown size={18} style={{ transform: isMethodDropdownOpen ? 'rotate(180deg)' : 'rotate(0)', transition: '0.2s' }} />
+                            </button>
+                            
+                            {isMethodDropdownOpen && (
+                                <div className="method-dropdown-menu">
+                                    <div className="method-dropdown-item" onClick={() => handleMethodSelect('crypto')}>
+                                        <Bitcoin size={18} color="#10b981" />
+                                        <div>
+                                            <div className="method-dropdown-title">Cryptocurrency</div>
+                                            <div className="method-dropdown-sub">BTC, ETH, USDT, BNB</div>
+                                        </div>
+                                    </div>
+                                    <div className="method-dropdown-item" onClick={() => handleMethodSelect('bank')}>
+                                        <Building2 size={18} color="#10b981" />
+                                        <div>
+                                            <div className="method-dropdown-title">Bank Transfer</div>
+                                            <div className="method-dropdown-sub">Wire / Local ACH</div>
+                                        </div>
+                                    </div>
+                                    <div className="method-dropdown-item" onClick={() => handleMethodSelect('p2p')}>
+                                        <Users size={18} color="#3b82f6" />
+                                        <div>
+                                            <div className="method-dropdown-title">P2P Transfer</div>
+                                            <div className="method-dropdown-sub">Withdraw to local bank via merchant</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -443,9 +520,7 @@ const Withdrawal = ({ stats }) => {
                                 My Withdrawal Requests
                             </div>
                             {historyLoading ? (
-                                <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '0.85rem' }}>
-                                    <RefreshCw size={16} style={{ marginBottom: '6px' }} /> Loading...
-                                </div>
+                                <LogoLoader size="sm" text="Syncing withdrawal records..." />
                             ) : (
                                 <div style={{
                                     display: 'flex',

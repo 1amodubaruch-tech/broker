@@ -15,3 +15,103 @@
 .withdrawal-history-list::-webkit-scrollbar-thumb:hover {
   background: #059669;
 }
+
+/* Withdrawal Dropdown Styles */
+.method-dropdown-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.95rem;
+}
+.method-dropdown-btn:hover {
+    border-color: #10b981;
+}
+.method-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 8px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    z-index: 100;
+    overflow: hidden;
+}
+.method-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.method-dropdown-item:hover {
+    background: var(--bg-elevated);
+}
+.method-dropdown-item:not(:last-child) {
+    border-bottom: 1px solid var(--border-color);
+}
+.method-dropdown-title {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+}
+.method-dropdown-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .withdrawal-main-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .withdrawal-page-title { font-size: 1.4rem; }
+
+    .withdrawal-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+    .withdrawal-method-tabs {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-bottom: 4px;
+    }
+
+    .withdrawal-method-tab { white-space: nowrap; }
+
+    .withdrawal-form-card { padding: 18px; border-radius: 16px; }
+
+    .withdrawal-submit-btn { width: 100%; justify-content: center; }
+
+    .withdrawal-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .withdrawal-table { min-width: 500px; }
+}
+
+@media (max-width: 480px) {
+    .withdrawal-page-title { font-size: 1.2rem; }
+    .withdrawal-form-card { padding: 14px; }
+    .withdrawal-table { min-width: 440px; font-size: 0.8rem; }
+}
+
+@media (max-width: 375px) {
+    .withdrawal-page-title { font-size: 1.05rem; }
+    .withdrawal-form-card { padding: 12px; border-radius: 14px; }
+}
+

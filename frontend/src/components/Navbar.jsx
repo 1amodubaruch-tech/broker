@@ -4,7 +4,7 @@ import { Menu, X, Sun, Moon, Globe, ChevronDown } from 'lucide-react';
 import './Navbar.css';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import logo from '../assets/logo.jpg';
+import logo from '../assets/logo.png';
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -14,6 +14,7 @@ const Navbar = () => {
 
   const { theme, setTheme } = useTheme();
   const { currentLang, setLanguage, SUPPORTED_LANGUAGES, isTranslating } = useLanguage();
+  const [mobileLangOpen, setMobileLangOpen] = useState(false);
   const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const toggleTheme = () => {
@@ -132,15 +133,25 @@ const Navbar = () => {
 
           {/* Mobile Language Row */}
           <div className="mobile-lang-row">
-            <span className="mobile-lang-label"><Globe size={16} /> Language</span>
-            <div className="mobile-lang-grid">
+            <button
+              type="button"
+              className={`mobile-lang-toggle ${mobileLangOpen ? 'open' : ''}`}
+              onClick={() => setMobileLangOpen((prev) => !prev)}
+              aria-expanded={mobileLangOpen}
+            >
+              <span className="mobile-lang-label"><Globe size={16} /> Language</span>
+              <span className="mobile-lang-selected">{currentLang.nativeName}</span>
+              <ChevronDown className={`mobile-lang-toggle-icon ${mobileLangOpen ? 'open' : ''}`} />
+            </button>
+
+            <div className={`mobile-lang-grid ${mobileLangOpen ? 'open' : ''}`}>
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <button
                   key={lang.code}
                   className={`mobile-lang-btn ${currentLang.code === lang.code ? 'active' : ''}`}
-                  onClick={() => { handleLangSelect(lang.code); setMobileMenuOpen(false); }}
+                  onClick={() => { handleLangSelect(lang.code); setMobileMenuOpen(false); setMobileLangOpen(false); }}
                 >
-                  {lang.flag} {lang.code.toUpperCase()}
+                  {lang.flag} {lang.nativeName}
                 </button>
               ))}
             </div>

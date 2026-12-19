@@ -124,3 +124,52 @@
 .spin {
     animation: spin 1s linear infinite;
 }
+
+/* =====================================================
+   RESPONSIVE — SETTINGS MODULE
+   ===================================================== */
+
+@media (max-width: 768px) {
+    .settings-page-title { font-size: 1.4rem; }
+
+    .settings-layout { flex-direction: column; }
+
+    .settings-sidebar { 
+        width: 100%; 
+        flex-direction: row;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .settings-nav-item { white-space: nowrap; flex-shrink: 0; }
+
+    .settings-content { width: 100%; padding: 16px; }
+
+    .settings-section-title { font-size: 1.1rem; }
+
+    .settings-form-grid { grid-template-columns: 1fr; }
+
+    .settings-form-row { flex-direction: column; gap: 10px; }
+
+    .settings-submit-btn { width: 100%; justify-content: center; }
+
+    /* Profile picture area */
+    .profile-pic-section { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+    /* Verification steps */
+    .kyc-steps { flex-direction: column; gap: 10px; }
+}
+
+@media (max-width: 480px) {
+    .settings-page-title { font-size: 1.2rem; }
+    .settings-content { padding: 12px; }
+}
+
+@media (max-width: 375px) {
+    .settings-page-title { font-size: 1.05rem; }
+}
+

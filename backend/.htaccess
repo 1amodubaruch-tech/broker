@@ -1,0 +1,72 @@
+# =================================================================
+# CPANEL APACHE PRODUCTION CONFIGURATION FOR BACKEND API (.htaccess)
+# Designed for Node.js API (api.bexchangebroker.online)
+# =================================================================
+
+
+# 1. ALWAYS RETURN SINGLE, COMPLIANT CORS HEADERS (PREVENT DUPLICATES WITH NODE/EXPRESS)
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase Origin "^(https?://.+)$" CORS_ORIGIN=$1
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Clear any upstream (Node.js/Passenger) CORS headers before setting authoritative values
+    Header unset Access-Control-Allow-Origin
+    Header unset Access-Control-Allow-Methods
+    Header unset Access-Control-Allow-Headers
+    Header unset Access-Control-Allow-Credentials
+    Header unset Access-Control-Max-Age
+    Header always unset Access-Control-Allow-Origin
+    Header always unset Access-Control-Allow-Methods
+    Header always unset Access-Control-Allow-Headers
+    Header always unset Access-Control-Allow-Credentials
+    Header always unset Access-Control-Max-Age
+
+    # Reflect incoming Origin for credentialed requests (also covers REDIRECT_CORS_ORIGIN after rewrites)
+    Header always set Access-Control-Allow-Origin "%{CORS_ORIGIN}e" env=CORS_ORIGIN
+    Header always set Access-Control-Allow-Origin "%{REDIRECT_CORS_ORIGIN}e" env=REDIRECT_CORS_ORIGIN
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Admin-Portal-Secret, Accept, Origin, X-Requested-With"
+    Header always set Access-Control-Allow-Credentials "true" env=CORS_ORIGIN
+    Header always set Access-Control-Allow-Credentials "true" env=REDIRECT_CORS_ORIGIN
+    Header always set Access-Control-Max-Age "86400"
+    Header always merge Vary "Origin"
+</IfModule>
+
+# 1B. EXPLICITLY PERMIT REST METHODS INCLUDING DELETE AND OPTIONS PREFLIGHT
+<IfModule mod_authz_core.c>
+    <Limit GET POST PUT DELETE OPTIONS PATCH>
+        Require all granted
+    </Limit>
+</IfModule>
+
+# 2. INCREASE MAXIMUM REQUEST BODY LIMIT (50MB for deposit proof & image uploads — matches Express)
+LimitRequestBody 52428800
+
+# 3. REWRITE RULES: AutoSSL, CORS OPTIONS preflight, and HTTPS enforcement
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Skip Let's Encrypt / AutoSSL domain verification challenges
+    RewriteRule ^\.well-known/ - [L]
+
+    # Respond immediately to CORS preflight OPTIONS BEFORE any HTTPS redirect
+    # (Browsers reject redirected preflight requests with "Failed to fetch")
+    RewriteCond %{REQUEST_METHOD} OPTIONS
+    RewriteRule ^ - [R=200,L]
+
+    # Permanent HTTP -> HTTPS redirect (301) for non-OPTIONS traffic
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# 5. DISABLE MODSECURITY POST/BODY INSPECTION ON API ENDPOINTS (Prevents false 403/connection resets on base64 image uploads)
+<IfModule mod_security.c>
+    SecFilterEngine Off
+    SecFilterScanPOST Off
+</IfModule>
+<IfModule mod_security2.c>
+    SecRuleEngine Off
+    SecRequestBodyAccess Off
+</IfModule>

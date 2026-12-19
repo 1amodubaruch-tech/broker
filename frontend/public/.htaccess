@@ -1,0 +1,139 @@
+# =================================================================
+# CPANEL APACHE PRODUCTION CONFIGURATION (.htaccess)
+# Designed for Full-Stack React (Vite SPA) + Node.js Express Backend
+# Works seamlessly on Apache 2.2 and Apache 2.4
+# =================================================================
+
+# 1. CHARACTER ENCODING & SECURITY RESTRICTIONS
+AddDefaultCharset UTF-8
+
+# Disable directory file browsing & disable MultiViews
+# (CRITICAL: -MultiViews prevents Apache from breaking client-side React routes)
+Options -Indexes -MultiViews
+
+# Allow up to 50MB body size for deposit proof & image uploads (matches backend Express limit)
+LimitRequestBody 52428800
+
+# 2. MODERN MIME TYPES (Ensures Vite ES Modules & Assets Load Correctly)
+<IfModule mod_mime.c>
+  AddType application/javascript .js .mjs
+  AddType text/css .css
+  AddType image/svg+xml .svg .svgz
+  AddType image/webp .webp
+  AddType application/json .json
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType font/ttf .ttf
+  AddType font/otf .otf
+</IfModule>
+
+# 3. REWRITE ENGINE (SSL, Proxy, and React SPA Routing)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 3A. Exclude cPanel AutoSSL & Let's Encrypt verification paths
+  RewriteRule ^\.well-known/ - [L]
+
+  # 3B. Force HTTPS (Redirect all insecure HTTP traffic to HTTPS)
+  RewriteCond %{HTTPS} off
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # 3C. Optional: Reverse Proxy /api calls to local Node.js server (if running on port 5000)
+  # Uncomment the following 3 lines ONLY if you are running Node.js on the same domain:
+  # RewriteCond %{REQUEST_URI} ^/api/ [NC]
+  # RewriteRule ^api/(.*)$ http://127.0.0.1:5000/api/$1 [P,L]
+  # ProxyPassReverse /api http://127.0.0.1:5000/api
+
+  # 3D. React Single Page Application (SPA) Fallback Routing
+  # If the requested URL is an existing file, directory, or symlink, serve it directly
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-l
+  # Otherwise rewrite all requests to /index.html (prevents 404 on refresh on /dashboard, /admin, etc.)
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# 4. HTTP SECURITY HEADERS
+<IfModule mod_headers.c>
+  # Prevent MIME-type sniffing
+  Header always set X-Content-Type-Options "nosniff"
+
+  # Protect against clickjacking (allow framing from same origin only)
+  Header always set X-Frame-Options "SAMEORIGIN"
+
+  # Legacy XSS filter protection
+  Header always set X-XSS-Protection "1; mode=block"
+
+  # Secure Referrer Policy
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Prevent window opener exploits during external OAuth popups
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+
+  # ── HTTPS UPGRADE POLICY ────────────────────────────────────────────────────
+  # upgrade-insecure-requests: Browser automatically upgrades any http:// API
+  # sub-resource calls (fetches, XHR) to https:// — fixes "Failed to fetch"
+  # errors caused by stale or incorrectly built bundles using http:// API URLs.
+  Header always set Content-Security-Policy "upgrade-insecure-requests"
+
+  # HTTP Strict Transport Security — tells browsers to ONLY use HTTPS for this
+  # domain for the next 6 months, preventing any accidental HTTP connections.
+  Header always set Strict-Transport-Security "max-age=15768000; includeSubDomains"
+  # ────────────────────────────────────────────────────────────────────────────
+</IfModule>
+
+# 5. GZIP & BROTLI COMPRESSION (High Speed Optimization)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+  AddOutputFilterByType DEFLATE text/javascript application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE application/json application/xml application/rss+xml
+  AddOutputFilterByType DEFLATE image/svg+xml font/ttf font/otf application/vnd.ms-fontobject
+</IfModule>
+
+# 6. BROWSER CACHING POLICY (Expires & Cache-Control)
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 month"
+
+  # Static Media & Fonts (Vite assets with hashes - cache for 1 year)
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType font/ttf "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+
+  # CSS & JS Bundles (Hashed by Vite)
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+
+  # HTML must revalidate instantly so users always get the newest deployment
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# Ensure HTML files are never cached statically by proxies
+<FilesMatch "\.(html|htm)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </IfModule>
+</FilesMatch>
+
+# 7. BLOCK SENSITIVE & HIDDEN SYSTEM FILES (Apache 2.2 and 2.4 compatible)
+<FilesMatch "(^\.env|^\.git|^\.user\.ini|package\.json|package-lock\.json|vite\.config\.js)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

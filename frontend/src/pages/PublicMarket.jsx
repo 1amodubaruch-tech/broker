@@ -4,6 +4,74 @@ import { TrendingUp, Shield, Zap, Globe, ArrowRight, CheckCircle2 } from 'lucide
 import { TRADE_ASSETS } from '../data/assets';
 import './PublicMarket.css';
 
+// Helper for generating deterministic sparkline data based on asset name
+const getSparklineData = (name) => {
+  const safeName = typeof name === 'string' && name.trim() ? name : 'DEFAULT/USD';
+
+  let hash = 0;
+  for (let i = 0; i < safeName.length; i++) {
+    hash = safeName.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  const points = [];
+  let currentVal = 50 + (Math.abs(hash) % 30);
+  const isUp = hash % 2 === 0;
+
+  for (let i = 0; i < 10; i++) {
+    const change = ((hash + i) % 15) - (isUp ? 6 : 8);
+    currentVal += change;
+    points.push(currentVal);
+  }
+
+  return { points, isUp };
+};
+
+const Sparkline = ({ values, isUp }) => {
+  const width = 80;
+  const height = 30;
+  const padding = 2;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const points = values.map((val, index) => {
+    const x = padding + (index / (values.length - 1)) * (width - padding * 2);
+    const y = padding + (1 - (val - min) / (max - min || 1)) * (height - padding * 2);
+    return `${x},${y}`;
+  }).join(' ');
+
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="sparkline-svg">
+      <polyline
+        fill="none"
+        stroke={isUp ? '#10b981' : '#f43f5e'}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+};
+
+const getAssetIcon = (asset) => {
+  const safeType = typeof asset?.type === 'string' ? asset.type : 'crypto';
+  const safeName = typeof asset?.name === 'string' && asset.name.trim() ? asset.name : 'DEFAULT/USD';
+
+  if (safeType === 'crypto') {
+    const coin = safeName.split('/')[0];
+    switch (coin) {
+      case 'BTC': return '₿';
+      case 'ETH': return 'Ξ';
+      case 'SOL': return 'S';
+      case 'BNB': return 'B';
+      case 'XRP': return 'X';
+      case 'ADA': return 'A';
+      default: return 'C';
+    }
+  }
+
+  return safeType === 'stock' ? 'S' : 'F';
+};
+
 const PublicMarket = () => {
   const [activeCategory, setActiveCategory] = useState('all');
 
@@ -14,9 +82,16 @@ const PublicMarket = () => {
     { id: 'forex', name: 'Forex Pairs' }
   ];
 
-  const filteredAssets = TRADE_ASSETS.filter(asset => 
-    activeCategory === 'all' || asset.type === activeCategory
-  ).slice(0, 12); // Show a subset for marketing
+  const safeTradeAssets = Array.isArray(TRADE_ASSETS)
+    ? TRADE_ASSETS.filter((asset) => asset && typeof asset === 'object')
+    : [];
+
+  const filteredAssets = safeTradeAssets
+    .filter((asset) => {
+      const safeType = typeof asset?.type === 'string' ? asset.type : 'crypto';
+      return activeCategory === 'all' || safeType === activeCategory;
+    })
+    .slice(0, 12);
 
   return (
     <div className="public-market-page">
@@ -80,24 +155,41 @@ const PublicMarket = () => {
           </div>
 
           <div className="assets-display-grid">
-            {filteredAssets.map((asset, index) => (
-              <div key={asset.name} className="public-asset-card" style={{ animationDelay: `${index * 0.05}s` }}>
-                <div className="asset-main">
-                  <div className={`asset-icon ${asset.type}`}>
-                    {asset.type === 'crypto' ? '₿' : asset.type === 'stock' ? 'S' : 'F'}
+            {filteredAssets.length > 0 ? (
+              filteredAssets.map((asset, index) => {
+                const assetName = typeof asset?.name === 'string' && asset.name.trim() ? asset.name : 'DEFAULT/USD';
+                const assetType = typeof asset?.type === 'string' ? asset.type : 'crypto';
+                const chartData = getSparklineData(assetName);
+
+                return (
+                  <div key={assetName} className="public-asset-card" style={{ animationDelay: `${index * 0.05}s` }}>
+                    <div className="asset-main">
+                      <div className={`asset-icon ${assetType} icon-${assetName.split('/')[0].toLowerCase()}`}>
+                        {getAssetIcon(asset)}
+                      </div>
+                      <div className="asset-info">
+                        <h4>{assetName}</h4>
+                        <span>{assetType.toUpperCase()}</span>
+                      </div>
+                    </div>
+                    <div className="asset-meta">
+                      <div className="sparkline-container">
+                        <Sparkline values={chartData.points} isUp={chartData.isUp} />
+                      </div>
+                      <TrendingUp size={16} className={`trend-icon ${chartData.isUp ? 'up' : 'down'}`} style={{ color: chartData.isUp ? '#10b981' : '#f43f5e' }} />
+                    </div>
+                    <Link to="/login" className="trade-link">Trade <ArrowRight size={14} /></Link>
                   </div>
-                  <div className="asset-info">
-                    <h4>{asset.name}</h4>
-                    <span>{asset.type.toUpperCase()}</span>
-                  </div>
+                );
+              })
+            ) : (
+              <div className="public-asset-card" style={{ gridColumn: '1 / -1' }}>
+                <div className="asset-info">
+                  <h4>No markets available</h4>
+                  <span>Please check your market data source.</span>
                 </div>
-                <div className="asset-meta">
-                  <div className="mock-chart"></div>
-                  <TrendingUp size={16} className="trend-icon" />
-                </div>
-                <Link to="/login" className="trade-link">Trade <ArrowRight size={14} /></Link>
               </div>
-            ))}
+            )}
           </div>
 
           <div className="view-more-container">

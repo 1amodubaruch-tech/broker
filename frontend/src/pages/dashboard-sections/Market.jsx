@@ -34,6 +34,50 @@ const MarketTicker = () => {
     return <div id="tv-ticker-tape-container" className="market-ticker-tape-container"></div>;
 };
 
+// Helper for generating deterministic sparkline data based on asset name
+const getSparklineData = (name) => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const points = [];
+  let currentVal = 50 + (Math.abs(hash) % 30);
+  const isUp = hash % 2 === 0;
+  
+  for (let i = 0; i < 10; i++) {
+    const change = ((hash + i) % 15) - (isUp ? 6 : 8);
+    currentVal += change;
+    points.push(currentVal);
+  }
+  return { points, isUp };
+};
+
+const Sparkline = ({ values, isUp }) => {
+  const width = 80;
+  const height = 30;
+  const padding = 2;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const points = values.map((val, index) => {
+    const x = padding + (index / (values.length - 1)) * (width - padding * 2);
+    const y = padding + (1 - (val - min) / (max - min || 1)) * (height - padding * 2);
+    return `${x},${y}`;
+  }).join(' ');
+
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="sparkline-svg">
+      <polyline
+        fill="none"
+        stroke={isUp ? '#10b981' : '#f43f5e'}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+};
+
 const Market = ({ onSelectPair, livePrices }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
@@ -51,11 +95,13 @@ const Market = ({ onSelectPair, livePrices }) => {
   const getAssetData = (assetName) => {
     // Check if it's in livePrices
     const livePrice = livePrices[assetName];
+    const spark = getSparklineData(assetName);
     if (livePrice) {
       return {
         price: livePrice,
         change: '+2.45%', // mock change for live prices for now
-        isUp: true
+        isUp: true,
+        points: spark.points
       };
     }
 
@@ -71,7 +117,8 @@ const Market = ({ onSelectPair, livePrices }) => {
     return {
       price: basePrice.toFixed(2),
       change: `${isUp ? '+' : ''}${change.toFixed(2)}%`,
-      isUp: isUp
+      isUp: isUp,
+      points: spark.points
     };
   };
 
@@ -117,6 +164,7 @@ const Market = ({ onSelectPair, livePrices }) => {
               <th>Category</th>
               <th>Current Price</th>
               <th>24h Change</th>
+              <th>Trend</th>
               <th>Status</th>
               <th>Action</th>
             </tr>
@@ -125,11 +173,12 @@ const Market = ({ onSelectPair, livePrices }) => {
             {filteredAssets.length > 0 ? (
               filteredAssets.map(asset => {
                 const data = getAssetData(asset.name);
+                const coinName = asset.name.split('/')[0].toLowerCase();
                 return (
                   <tr key={asset.name} onClick={() => onSelectPair(asset.name)}>
                     <td>
                       <div className="asset-cell">
-                        <div className={`asset-mini-icon ${asset.type}`}>
+                        <div className={`asset-mini-icon ${asset.type} icon-${coinName}`}>
                           {asset.type === 'crypto' ? <Activity size={16} /> : asset.type === 'stock' ? <BarChart3 size={16} /> : <Globe size={16} />}
                         </div>
                         <div className="asset-names">
@@ -150,6 +199,11 @@ const Market = ({ onSelectPair, livePrices }) => {
                       </span>
                     </td>
                     <td>
+                      <div className="table-sparkline-wrapper">
+                        <Sparkline values={data.points} isUp={data.isUp} />
+                      </div>
+                    </td>
+                    <td>
                       <div className="market-status-badge">
                         <span className="dot"></span> Active
                       </div>
@@ -164,7 +218,7 @@ const Market = ({ onSelectPair, livePrices }) => {
               })
             ) : (
               <tr>
-                <td colSpan="6" className="table-no-results">
+                <td colSpan="7" className="table-no-results">
                   <Search size={32} />
                   <p>No pairs found matching "{searchTerm}"</p>
                 </td>

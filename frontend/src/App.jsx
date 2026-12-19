@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import './App.css';
+import { useToast } from './context/ToastContext';
+import './App.css'; 
 
 import Home from './pages/Home';
 import AuthContainer from './pages/AuthContainer';
@@ -13,10 +14,22 @@ import Privacy from './pages/privacy';
 import Features from './pages/Features';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ChatWidget from './components/ChatWidget';
+import LogoLoader from './components/LogoLoader';
 
 function AppContent({ isAuth, setIsAuth, isAdmin, setIsAdmin, handleSetAuth, handleSetAdmin }) {
   const location = useLocation();
   const hideHeaderFooter = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/admin-terminal');
+  const isAdminRoute = location.pathname.startsWith('/admin-terminal') || location.pathname.startsWith('/bx-admin');
+
+  let adminPortalGranted = sessionStorage.getItem('adminPortalAccess') === 'true';
+  let storedUser = null;
+  try {
+    storedUser = JSON.parse(sessionStorage.getItem('user') || 'null');
+  } catch {
+    storedUser = null;
+  }
+  const isAdminSession = storedUser?.role === 'admin';
 
   return (
     <div className="app-container">
@@ -64,15 +77,13 @@ function AppContent({ isAuth, setIsAuth, isAdmin, setIsAdmin, handleSetAuth, han
             element={<AdminAccessPortal />}
           />
 
-          {/* Protected Admin Terminal Dashboard - Requires Password */}
+          {/* Protected Admin Terminal Dashboard - Requires Portal Password Only */}
           <Route
             path="/admin-terminal-dashboard"
             element={
-              isAuth && isAdmin && sessionStorage.getItem('adminPortalAccess') === 'true'
+              adminPortalGranted || isAdminSession
                 ? <AdminDashboard />
-                : isAuth && isAdmin
-                  ? <Navigate to="/bx-admin-secure-access-portal-v2024" replace />
-                  : <Navigate to="/login" replace />
+                : <Navigate to="/bx-admin-secure-access-portal-v2024" replace />
             }
           />
 
@@ -84,6 +95,7 @@ function AppContent({ isAuth, setIsAuth, isAdmin, setIsAdmin, handleSetAuth, han
         </Routes>
       </div>
       {!hideHeaderFooter && <Footer />}
+      {!isAdminRoute && <ChatWidget />}
     </div>
   );
 }
@@ -92,6 +104,8 @@ function App() {
   const [isAuth, setIsAuth] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  const { notify } = useToast();
 
   useEffect(() => {
     const token = sessionStorage.getItem('token');
@@ -107,9 +121,9 @@ function App() {
       }
     }
     setIsLoading(false);
-  }, []);
+  }, [notify]);
 
-  // Inactivity timeout: 15 minutes
+  // Inactivity timeout: 10 minutes
   useEffect(() => {
     let inactivityTimer;
 
@@ -119,31 +133,35 @@ function App() {
         sessionStorage.removeItem('user');
         setIsAuth(false);
         setIsAdmin(false);
-        alert("You have been signed out due to inactivity.");
+        notify('You have been signed out due to inactivity.', 'info');
       }
     };
 
     const resetTimer = () => {
       clearTimeout(inactivityTimer);
       if (isAuth) {
-        // 15 minutes = 15 * 60 * 1000 ms
-        inactivityTimer = setTimeout(handleLogout, 15 * 60 * 1000);
+        // 10 minutes = 10 * 60 * 1000 ms
+        inactivityTimer = setTimeout(handleLogout, 10 * 60 * 1000);
       }
     };
 
     if (isAuth) {
       window.addEventListener('mousemove', resetTimer);
-      window.addEventListener('keypress', resetTimer);
+      window.addEventListener('mousedown', resetTimer);
+      window.addEventListener('keydown', resetTimer);
+      window.addEventListener('touchstart', resetTimer);
       window.addEventListener('click', resetTimer);
       window.addEventListener('scroll', resetTimer);
-      
-      resetTimer(); // Start timer
+
+      resetTimer(); // Start timer on login
     }
 
     return () => {
       clearTimeout(inactivityTimer);
       window.removeEventListener('mousemove', resetTimer);
-      window.removeEventListener('keypress', resetTimer);
+      window.removeEventListener('mousedown', resetTimer);
+      window.removeEventListener('keydown', resetTimer);
+      window.removeEventListener('touchstart', resetTimer);
       window.removeEventListener('click', resetTimer);
       window.removeEventListener('scroll', resetTimer);
     };
@@ -153,7 +171,7 @@ function App() {
   const handleSetAdmin = (val) => setIsAdmin(val);
 
   if (isLoading) {
-    return <div style={{ display: 'flex', height: '100vh', justifyContent: 'center', alignItems: 'center' }}>Loading...</div>;
+    return <LogoLoader fullScreen text="Initializing BEx Secure Terminal" subtext="Securing encrypted trading session..." />;
   }
 
   return (

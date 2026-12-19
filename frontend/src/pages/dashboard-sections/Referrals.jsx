@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import API_BASE_URL from '../../config';
 import { Users, Copy, Check, UserPlus, Award, TrendingUp } from 'lucide-react';
+import LogoLoader from '../../components/LogoLoader';
 import './Referrals.css';
 
 const Referrals = () => {
@@ -11,6 +12,7 @@ const Referrals = () => {
   });
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [showNetwork, setShowNetwork] = useState(false);
 
   useEffect(() => {
     const fetchReferrals = async () => {
@@ -47,7 +49,7 @@ const Referrals = () => {
   };
 
   if (loading) {
-    return <div className="referral-loading">Scanning Network...</div>;
+    return <LogoLoader size="md" text="Scanning Affiliate Network" subtext="Fetching tier structures and referral commissions..." />;
   }
 
   return (
@@ -95,47 +97,55 @@ const Referrals = () => {
         </div>
       </div>
 
-      <div className="referrals-list-section">
-        <h3>Network Directory</h3>
-        <div className="referral-table-wrapper">
-          <table className="referral-table">
-            <thead>
-              <tr>
-                <th>Operator Name</th>
-                <th>Email Address</th>
-                <th>Registration Date</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {referralData.referrals.length > 0 ? (
-                referralData.referrals.map((ref, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <div className="user-cell">
-                        <div className="user-avatar">{ref.fullName.charAt(0)}</div>
-                        <span>{ref.fullName}</span>
-                      </div>
-                    </td>
-                    <td>{ref.email}</td>
-                    <td>{new Date(ref.createdAt).toLocaleDateString()}</td>
-                    <td>
-                      <span className="status-tag active">Active</span>
+      <div className="toggle-network-container">
+        <button className="toggle-network-btn" onClick={() => setShowNetwork(!showNetwork)}>
+          {showNetwork ? 'Hide Network' : 'View My Network'}
+        </button>
+      </div>
+
+      {showNetwork && (
+        <div className="referrals-list-section">
+          <h3>Network Directory</h3>
+          <div className="referral-table-wrapper">
+            <table className="referral-table">
+              <thead>
+                <tr>
+                  <th>Operator Name</th>
+                  <th>Email Address</th>
+                  <th>Registration Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {referralData.referrals.length > 0 ? (
+                  referralData.referrals.map((ref, idx) => (
+                    <tr key={idx}>
+                      <td data-label="Operator Name">
+                        <div className="user-cell">
+                          <div className="user-avatar">{ref.fullName.charAt(0)}</div>
+                          <span>{ref.fullName}</span>
+                        </div>
+                      </td>
+                      <td data-label="Email Address">{ref.email}</td>
+                      <td data-label="Registration Date">{new Date(ref.createdAt).toLocaleDateString()}</td>
+                      <td data-label="Status">
+                        <span className="status-tag active">Active</span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="4" className="no-referrals" data-label="Status">
+                      <TrendingUp size={32} />
+                      <p>Your network is empty. Start inviting to earn bonuses!</p>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="4" className="no-referrals">
-                    <TrendingUp size={32} />
-                    <p>Your network is empty. Start inviting to earn bonuses!</p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

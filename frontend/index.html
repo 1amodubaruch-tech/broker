@@ -1,13 +1,138 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="notranslate" translate="no">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google" content="notranslate" />
+    <meta http-equiv="Permissions-Policy" content="unload=()" />
+    <script>
+      (function() {
+        var isTranslateError = function(e) {
+          var str = (e && (e.message || (e.reason && (e.reason.message || e.reason.stack || e.reason)) || e)) + '';
+          return str.indexOf('translate-page') !== -1 || str.indexOf('Cannot find menu item') !== -1;
+        };
+        window.addEventListener('unhandledrejection', function(event) {
+          if (isTranslateError(event)) {
+            event.preventDefault();
+            if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+          }
+        }, true);
+        window.addEventListener('error', function(event) {
+          if (isTranslateError(event)) {
+            event.preventDefault();
+            if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+      })();
+    </script>
     <title>BEx Broker | Secure Trading Platform</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%232ebd67' width='100' height='100'/><text x='50' y='65' font-size='70' font-weight='bold' fill='%23000' text-anchor='middle'>B</text></svg>" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="shortcut icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <style>
+      /* Pre-React initial load styles */
+      #initial-bex-preloader {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        background: radial-gradient(circle at center, #0f172a 0%, #050811 80%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        z-index: 999999;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        user-select: none;
+      }
+      .init-logo-wrap {
+        position: relative;
+        width: 82px;
+        height: 82px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .init-glow {
+        position: absolute;
+        inset: -14px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(0, 182, 155, 0.4) 0%, transparent 70%);
+        filter: blur(12px);
+        animation: initPulse 2.4s ease-in-out infinite alternate;
+      }
+      .init-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2.5px solid transparent;
+        border-top-color: #00b69b;
+        border-right-color: #3b82f6;
+        animation: initSpin 1.1s linear infinite;
+      }
+      .init-badge {
+        position: relative;
+        z-index: 2;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .init-badge img {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+      }
+      .init-text {
+        color: #f1f5f9;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      .init-bar {
+        width: 120px;
+        height: 2.5px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 99px;
+        overflow: hidden;
+        position: relative;
+      }
+      .init-bar::after {
+        content: '';
+        position: absolute;
+        top: 0; left: -50%;
+        width: 50%; height: 100%;
+        background: linear-gradient(90deg, #00b69b, #3b82f6);
+        border-radius: 99px;
+        animation: initSweep 1.5s ease-in-out infinite;
+      }
+      @keyframes initSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      @keyframes initPulse { 0% { transform: scale(0.92); opacity: 0.5; } 100% { transform: scale(1.1); opacity: 0.9; } }
+      @keyframes initSweep { 0% { left: -50%; } 100% { left: 100%; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div> 
+    <div id="root">
+      <div id="initial-bex-preloader">
+        <div class="init-logo-wrap">
+          <div class="init-glow"></div>
+          <div class="init-ring"></div>
+          <div class="init-badge">
+            <img src="/logo.png" alt="BEx Broker Logo" />
+          </div>
+        </div>
+        <div class="init-text">BEx Secure Terminal</div>
+        <div class="init-bar"></div>
+      </div>
+    </div> 
     
     <script type="module" src="/src/main.jsx"></script>
   </body>

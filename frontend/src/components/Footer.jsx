@@ -122,7 +122,7 @@ const Footer = () => {
         </div>
         
         <div className="footer-bottom">
-          <p>&copy; {new Date().getFullYear()} BExchange Broker. All rights reserved.</p>
+          <p>&copy; 2021 - {new Date().getFullYear()} BExchange Broker. All rights reserved.</p>
           <div className="footer-contact">
             <Mail size={16} />
             <a href="mailto:bex@bexhangebroker.online" className="footer-email-link">

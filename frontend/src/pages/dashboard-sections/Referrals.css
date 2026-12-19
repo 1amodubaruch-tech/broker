@@ -216,10 +216,121 @@
   margin-top: 15px;
 }
 
+.toggle-network-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 25px;
+}
+
+.toggle-network-btn {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 10px 25px;
+  border-radius: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.toggle-network-btn:hover {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
 @media (max-width: 768px) {
   .referral-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 15px;
   }
+  
+  .referral-table-wrapper {
+    overflow-x: auto;
+  }
+
+  /* Stacked card rows for table on mobile */
+  .referral-table thead {
+    display: none; /* hide headers */
+  }
+
+  .referral-table, .referral-table tbody, .referral-table tr, .referral-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .referral-table tr {
+    margin-bottom: 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 10px;
+    background: var(--bg-main);
+  }
+
+  .referral-table td {
+    text-align: right;
+    padding: 10px;
+    border-bottom: 1px dashed var(--border-color);
+    position: relative;
+  }
+
+  .referral-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .referral-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 10px;
+    width: 45%;
+    padding-right: 10px;
+    white-space: nowrap;
+    text-align: left;
+    font-weight: bold;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  .user-cell {
+    justify-content: flex-end;
+  }
 }
+
+/* =====================================================
+   RESPONSIVE — REFERRALS MODULE
+   ===================================================== */
+
+@media (max-width: 768px) {
+  .referrals-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  .referrals-page-title { font-size: 1.4rem; }
+
+  .referral-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .referral-code-card { flex-direction: column; gap: 10px; }
+
+  .ref-copy-btn { width: 100%; justify-content: center; }
+
+  .referral-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .referral-table { min-width: 500px; }
+}
+
+@media (max-width: 480px) {
+  .referrals-page-title { font-size: 1.2rem; }
+  .referral-stats-grid { grid-template-columns: 1fr; gap: 8px; }
+  .referral-stat-card { padding: 14px; }
+}
+
+@media (max-width: 375px) {
+  .referrals-page-title { font-size: 1.05rem; }
+}
+
